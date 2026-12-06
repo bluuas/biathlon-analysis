@@ -5,10 +5,10 @@ shooting results of a biathlon race that is timed with RaceResult live timing.
 
 - **Race analysis** – results with split ranks, race flow, time breakdown (skiing / range / penalties),
   ski and shooting rankings, percentage behind the fastest, a clean-shooting what-if and head-to-head comparison.
-- **Speaker dashboard** – live view of the latest passages, who is on the range or heading for the finish,
+- **Live dashboard** – for speakers and coaches during the race: a view of the latest passages, who is on the range or heading for the finish,
   next starters and standings per category, with favourites, a category filter and a replay mode for finished races.
 
-Live: <https://biathlon-analysis.pages.dev/> (analysis) and <https://biathlon-analysis.pages.dev/speaker> (speaker dashboard).
+Live: <https://biathlon-analysis.pages.dev/> (analysis) and <https://biathlon-analysis.pages.dev/live> (live dashboard).
 
 ## Unofficial project
 
@@ -30,7 +30,7 @@ the browser's local storage. Do not commit race data or saved snapshots (`data/`
 ## Usage
 
 Open the page and enter a RaceResult event number or a `my.raceresult.com` link, or drop a CSV exported from the page.
-Useful link parameters: `?event=<number>`, and for the speaker page `&replay=1`, `&fav=<bibs>`, `&cat=<category>`.
+Useful link parameters: `?event=<number>`, and for the live page `&replay=1`, `&fav=<bibs>`, `&cat=<category>`.
 
 Race formats: the number of shootings is read from the data. Penalty loop or time penalty per miss
 (e.g. short individual, +45 s) is detected automatically and can be switched by hand.
@@ -41,7 +41,7 @@ No dependencies, no build tools beyond Python 3.
 
 ```
 python3 scripts/build_site.py      # src/template.html + src/rr-loader.js -> site/index.html
-python3 scripts/build_speaker.py   # src/speaker.html  + src/rr-loader.js -> site/speaker.html
+python3 scripts/build_live.py      # src/live.html      + src/rr-loader.js -> site/live.html
 ```
 
 `site/` is a plain static folder and can be hosted anywhere (GitHub Pages, Cloudflare Pages, a USB stick).

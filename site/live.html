@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Biathlon speaker dashboard</title>
+<title>Biathlon live dashboard</title>
 <style>
 :root{color-scheme:light;--plane:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;
   --border:rgba(11,11,11,.10);--wash:rgba(11,11,11,.045);--mute:#c4c4c4;--mute2:#8d8d8d;
@@ -115,7 +115,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr 1.1fr;gap
 <div id="err"></div>
 <header>
   <div class="clock" id="clock">--:--:--</div>
-  <div class="ttl"><h1 id="title">Biathlon speaker dashboard</h1><div class="st" id="status"></div></div>
+  <div class="ttl"><h1 id="title">Biathlon live dashboard</h1><div class="st" id="status"></div></div>
   <div class="sp"></div>
   <span class="seg" id="scopeSeg" title="Ranks within the category or across the whole race"></span>
   <button class="btn" id="evBtn">Event…</button>
@@ -535,6 +535,8 @@ function shSum(v){const done=v.sh.map((x,i)=>v.t['s'+(i+1)+'_out']!=null);if(!do
 function median(a){a=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!a.length)return null;const m=(a.length-1)/2;return (a[Math.floor(m)]+a[Math.ceil(m)])/2;}
 
 /* ---------- state ---------- */
+/* settings saved under the page's former name */
+try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('speaker.')&&localStorage.getItem('live.'+k.slice(8))==null)localStorage.setItem('live.'+k.slice(8),localStorage.getItem(k));}}catch(e){}
 const store=Core.makeStore();
 const ui={T:0,replay:false,playing:false,speed:20,scope:Q.get('rank')==='race'?'race':'cat',filter:Q.get('filter')||'all',sel:'auto',card:null,span:[0,1],
   cats:'all',favs:new Set(),favOnly:false,pen:'loop',penSec:45,fin:'auto',eventId:null,title:'',cfg:null,loaded:false,loading:null,error:null,lastOk:0,lost:false,offset:0,eventOver:false,pending:[]};
@@ -551,7 +553,7 @@ function computeSpan(){let lo=Infinity,hi=-Infinity;const starts=[];
   if(lo===Infinity){lo=0;hi=1;}ui.span=[Math.floor(lo-60),Math.ceil(hi+90)];ui.starts=starts.sort((a,b)=>a.t-b.t);}
 async function loadEvent(id,forceReplay,forceLive){
   ui.eventId=String(id);ui.loaded=false;ui.error=null;ui.loading='Connecting…';store.races=[];store.obs={};store.needFull.clear();seen.clear();firstRender=true;stopLoops();render();
-  try{localStorage.setItem('speaker.event',ui.eventId);}catch(e){}
+  try{localStorage.setItem('live.event',ui.eventId);}catch(e){}
   try{
     if(EMBED&&String(EMBED.eventId)===ui.eventId){ui.cfg={title:EMBED.title,eventOver:true,lists:[]};for(const r of JSON.parse(JSON.stringify(EMBED.races)))Core.setRace(store,r,null);}
     else{const cfg=ui.cfg=await RR.getConfig(id);await serverClock(id);ui.pending=[];let i=0;
@@ -570,19 +572,19 @@ const favKey=a=>a.bib?String(a.bib):String(a.id);
 const isFav=v=>ui.favs.has(favKey(v.a));
 const catOK=v=>ui.cats==='all'||ui.cats.has(v.a.cat);
 const keep=v=>catOK(v)&&(!ui.favOnly||isFav(v));
-function saveFav(){try{localStorage.setItem('speaker.fav.'+ui.eventId,JSON.stringify({favs:[...ui.favs],only:ui.favOnly,cats:ui.cats==='all'?null:[...ui.cats]}));}catch(e){}}
-function initFav(){let sv=null;try{sv=JSON.parse(localStorage.getItem('speaker.fav.'+ui.eventId)||'null');}catch(e){}
+function saveFav(){try{localStorage.setItem('live.fav.'+ui.eventId,JSON.stringify({favs:[...ui.favs],only:ui.favOnly,cats:ui.cats==='all'?null:[...ui.cats]}));}catch(e){}}
+function initFav(){let sv=null;try{sv=JSON.parse(localStorage.getItem('live.fav.'+ui.eventId)||'null');}catch(e){}
   const qf=Q.get('fav'),qc=Q.get('cat');
   ui.favs=new Set(qf!=null?qf.split(',').map(x=>x.trim()).filter(Boolean):(sv&&sv.favs)||[]);
   ui.favOnly=Q.get('favonly')!=null?Q.get('favonly')==='1':(qf!=null?true:!!(sv&&sv.only))&&ui.favs.size>0;
   const cl=qc!=null?qc.split(',').map(x=>x.trim()).filter(Boolean):(sv&&sv.cats)||null;ui.cats=cl&&cl.length?new Set(cl):'all';}
 function toggleFav(a){const k=favKey(a);if(ui.favs.has(k))ui.favs.delete(k);else ui.favs.add(k);if(!ui.favs.size)ui.favOnly=false;saveFav();render();}
 function star(v){const on=isFav(v);return h('span',{class:'fav'+(on?' on':''),title:on?'Remove from favourites':'Add to favourites',text:on?'★':'☆',onpointerdown:e=>{e.stopPropagation();e.preventDefault();toggleFav(v.a);},onclick:e=>e.stopPropagation()});}
-function initPen(){let saved=null;try{saved=JSON.parse(localStorage.getItem('speaker.pen.'+ui.eventId)||'null');}catch(e){}
+function initPen(){let saved=null;try{saved=JSON.parse(localStorage.getItem('live.pen.'+ui.eventId)||'null');}catch(e){}
   const qp=Q.get('pen');
   ui.pen=qp==='time'||qp==='loop'?qp:saved&&saved.pen?saved.pen:(Math.max(0,...store.races.map(r=>r.nShoot))>=4?'time':'loop');
   ui.penSec=+Q.get('penSec')||(saved&&+saved.penSec)||45;ui.fin=Q.get('fin')||(saved&&saved.fin)||'auto';}
-function savePen(){try{localStorage.setItem('speaker.pen.'+ui.eventId,JSON.stringify({pen:ui.pen,penSec:ui.penSec,fin:ui.fin}));}catch(e){}}
+function savePen(){try{localStorage.setItem('live.pen.'+ui.eventId,JSON.stringify({pen:ui.pen,penSec:ui.penSec,fin:ui.fin}));}catch(e){}}
 /* ---------- live polling ---------- */
 let liveTimer=null,replayTimer=null,pollBusy=false,pollGen=0;const lastFull={};let cfgAt=0,pollEvery=10;
 function stopLoops(){clearInterval(liveTimer);clearInterval(replayTimer);liveTimer=replayTimer=null;pollGen++;}
@@ -769,11 +771,11 @@ function renderCard(){const c=$('#card');if(!ui.card||!view){c.style.display='no
     h('table',null,h('thead',null,h('tr',null,['Point','Net time','Section',P?'With penalties':null,'Rank ('+(view.scope==='cat'?'category':'race')+')','Gap'].filter(Boolean).map(x=>h('th',{text:x})))),h('tbody',null,rows)));
   c.style.display='flex';}
 function render(){
-  renderStatus();$('#title').textContent=ui.title||'Biathlon speaker dashboard';document.title=(ui.title?ui.title+' – ':'')+'speaker dashboard';
+  renderStatus();$('#title').textContent=ui.title||'Biathlon live dashboard';document.title=(ui.title?ui.title+' – ':'')+'live dashboard';
   const main=$('#main');
   if(!ui.loaded){$('#clock').textContent='--:--:--';$('#bar').style.display='none';$('#replay').style.display='none';
     for(const p of main.querySelectorAll('.panel'))p.style.display='none';let l=main.querySelector('.load');if(!l){l=h('div',{class:'load'});main.append(l);}
-    l.replaceChildren(h('b',{text:ui.loading||ui.error||'Biathlon speaker dashboard'}),h('span',{text:ui.loading?'Fetching all timing points from the timing server.':ui.error?'Check the event number and try again.':'Open an event with the “Event…” button.'}));
+    l.replaceChildren(h('b',{text:ui.loading||ui.error||'Biathlon live dashboard'}),h('span',{text:ui.loading?'Fetching all timing points from the timing server.':ui.error?'Check the event number and try again.':'Open an event with the “Event…” button.'}));
     $('#evform').style.display=ui.loading?'none':'flex';return;}
   const l=main.querySelector('.load');if(l)l.remove();for(const p of main.querySelectorAll('.panel'))p.style.display='';
   view=Core.buildView(store,ui.T,ui.replay,{scope:ui.scope,pen:ui.pen,penSec:ui.penSec,fin:ui.fin});
@@ -791,7 +793,7 @@ let scrubbing=false;
 $('#scrub').addEventListener('input',e=>{scrubbing=true;ui.T=+e.target.value;render();});
 $('#scrub').addEventListener('change',()=>{scrubbing=false;});
 $('#playBtn').addEventListener('click',()=>{if(ui.T>=ui.span[1])ui.T=ui.span[0];ui.playing=!ui.playing;render();});
-$('#themeBtn').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('speaker.theme',r.dataset.theme);}catch(e){}});
+$('#themeBtn').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=r.dataset.theme==='dark'?'light':'dark';try{localStorage.setItem('live.theme',r.dataset.theme);}catch(e){}});
 $('#evBtn').addEventListener('click',()=>{const f=$('#evform');f.style.display=f.style.display==='flex'?'none':'flex';if(f.style.display==='flex')$('#evInput').focus();});
 $('#evform').addEventListener('submit',e=>{e.preventDefault();const p=RR.parseInput($('#evInput').value);
   if(!p){ui.error='That does not look like a RaceResult event number or link.';ui.loaded=false;render();return;}
@@ -808,10 +810,10 @@ $('#card').addEventListener('click',e=>{if(e.target.id==='card'){ui.card=null;re
 addEventListener('keydown',e=>{if(e.key==='Escape'){ui.card=null;renderCard();$('#pick').style.display='none';}
   if(e.key===' '&&ui.replay&&!/INPUT|BUTTON|SELECT/.test(document.activeElement.tagName)){e.preventDefault();ui.playing=!ui.playing;render();}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&ui.loaded&&!ui.replay){ui.T=nowTod();render();}});
-let th=Q.get('theme');try{th=th||localStorage.getItem('speaker.theme');}catch(e){}if(th==='light'||th==='dark')document.documentElement.dataset.theme=th;
+let th=Q.get('theme');try{th=th||localStorage.getItem('live.theme');}catch(e){}if(th==='light'||th==='dark')document.documentElement.dataset.theme=th;
 if(Q.get('races')){ui.sel=new Set();}
 buildChrome();
-let ev=Q.get('event');try{ev=ev||(EMBED?EMBED.eventId:null)||localStorage.getItem('speaker.event');}catch(e){}
+let ev=Q.get('event');try{ev=ev||(EMBED?EMBED.eventId:null)||localStorage.getItem('live.event');}catch(e){}
 const p=ev?RR.parseInput(ev):null;
 if(p){$('#evInput').value=p.eventId;const pr=loadEvent(p.eventId,Q.get('replay')==='1',Q.get('live')==='1');
   pr.then(()=>{if(Q.get('races')&&ui.loaded){ui.sel=new Set(Q.get('races').split(',').map(i=>store.races[+i]&&store.races[+i].slug).filter(Boolean));if(!ui.sel.size)ui.sel='auto';}
