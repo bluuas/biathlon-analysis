@@ -118,6 +118,7 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr 1.1fr;gap
   <div class="ttl"><h1 id="title">Biathlon live dashboard</h1><div class="st" id="status"></div></div>
   <div class="sp"></div>
   <span class="seg" id="scopeSeg" title="Ranks within the category or across the whole race"></span>
+  <a class="btn" id="lnkAna" href="./" style="text-decoration:none" title="Race analysis for this event: splits, skiing, shooting, what-if">Analysis</a>
   <button class="btn" id="evBtn">Event…</button>
   <button class="btn" id="themeBtn" title="Light / dark">◐</button>
 </header>
@@ -306,6 +307,7 @@ function computeSpan(){let lo=Infinity,hi=-Infinity;const starts=[];
 async function loadEvent(id,forceReplay,forceLive){
   ui.eventId=String(id);ui.loaded=false;ui.error=null;ui.loading='Connecting…';store.races=[];store.obs={};store.needFull.clear();seen.clear();firstRender=true;stopLoops();render();
   try{localStorage.setItem('live.event',ui.eventId);}catch(e){}
+  $('#lnkAna').href=(location.protocol==='file:'?'https://biathlon-analysis.pages.dev/':'./')+'?event='+encodeURIComponent(ui.eventId);
   try{
     if(EMBED&&String(EMBED.eventId)===ui.eventId){ui.cfg={title:EMBED.title,eventOver:true,lists:[]};for(const r of JSON.parse(JSON.stringify(EMBED.races)))Core.setRace(store,r,null);}
     else{const cfg=ui.cfg=await RR.getConfig(id);await serverClock(id);ui.pending=[];let i=0;

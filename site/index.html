@@ -24,6 +24,9 @@ header.top .sp{flex:1}
 button,select{font:inherit;color:inherit}
 .btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer}
 .btn:hover{background:var(--wash)}
+a.btn{text-decoration:none;color:inherit;display:inline-block;font-size:inherit}
+.foot{margin-top:28px;text-align:center;color:var(--ink2);font-size:12px}
+.foot a{color:inherit}
 .filters{position:sticky;top:0;z-index:20;background:var(--plane);padding:10px 0 10px;border-bottom:1px solid var(--border);margin-bottom:16px}
 .frow{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
 .frow+.frow{margin-top:8px}
@@ -137,6 +140,7 @@ tr.unr .tg i{opacity:.6}
   <header class="top">
     <div><h1 id="title"></h1><p id="subtitle"></p></div>
     <div class="sp"></div>
+    <a class="btn" id="lnkLive" href="live" title="Live dashboard for this event: latest passages, who is on course, standings">Live dashboard</a>
     <button class="btn" id="btnNew" hidden title="Load another event or CSV file">Load another race</button>
     <button class="btn" id="btnCsv" hidden title="Download all split times as a CSV file">CSV</button>
     <button class="btn" id="btnSave" hidden title="Save this analysis as one HTML file that works offline – for email or messenger">Save as file</button>
@@ -176,6 +180,7 @@ tr.unr .tg i{opacity:.6}
     <ul id="notes"></ul>
   </div>
   </div>
+  <footer class="foot">Unofficial project, not affiliated with the timing provider or organiser · <a href="https://github.com/bluuas/biathlon-analysis/blob/main/LICENSE">MIT licence</a> · <a href="https://github.com/bluuas/biathlon-analysis">Source on GitHub</a></footer>
 </div>
 <div id="tip"></div>
 <script id="embedded" type="application/json">null</script>
@@ -968,6 +973,7 @@ function start(model){
   derive();
   state.race=Math.min(DATA.races.length-1,q.get('race')!=null?+q.get('race'):DATA.races.length-1);state.cat='all';state.sort={};state.tab=q.get('tab')||state.tab;
   $('#loader').hidden=true;$('#app').hidden=false;for(const b of ['#btnNew','#btnCsv','#btnSave'])$(b).hidden=false;
+  setLive(DATA.source==='event'||/^\d+$/.test(String(DATA.eventId||''))?DATA.eventId:null);
   $('#title').textContent=DATA.title+' – race analysis';document.title=DATA.title+' – race analysis';
   const when=DATA.fetchedAt?new Date(DATA.fetchedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'';
   $('#subtitle').textContent=DATA.subtitle||((DATA.source==='csv'?'From CSV file':'RaceResult event '+DATA.eventId)+(when?' · data read '+when:'')+(DATA.source==='event'&&!DATA.eventOver?' · race not finished yet – results may change':''));
@@ -1003,6 +1009,8 @@ function loadCsvFile(f){if(!f)return;const rd=new FileReader();
   rd.onerror=()=>status('Could not read the file.',true);rd.readAsText(f);}
 function download(name,text,type){const a=h('a',{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
 function fileBase(){return (DATA.title||'race').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'race';}
+function setLive(id){$('#lnkLive').href=(location.protocol==='file:'?'https://biathlon-analysis.pages.dev/live':'live')+(id?'?event='+encodeURIComponent(id):'');}
+setLive(null);
 function exportModel(){return {pen:state.pen,title:DATA.title,subtitle:DATA.subtitle,eventId:DATA.eventId,source:DATA.source,fetchedAt:DATA.fetchedAt,eventOver:DATA.eventOver,
   races:DATA.races.map(r=>({slug:r.slug,label:r.label,short:r.short,nShoot:r.nShoot,tp:r.tp0,points:r.points,noPenLine:r.noPenLine,
     athletes:r.athletes.map(a=>{const t=a.t0;return {id:a.id,bib:a.bib,name:a.name,year:a.year,club:a.club,cat:a.cat,status:a.status,sh:a.sh,startTod:a.startTod,t,raw:a.raw,flags:a.flags};})}))};}
