@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biathlon Lenzerheide – Race analysis</title>
+<style>
+:root{color-scheme:light;--plane:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--grid:#e7e7e7;--axis:#c2c2c2;
+  --border:rgba(11,11,11,.10);--wash:rgba(11,11,11,.045);--mute:#c4c4c4;--mute2:#8d8d8d;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--good:#006c10;--bad:#c62f30;--band:rgba(37,125,224,.07)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
+  --border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.06);--mute:#4a4a4a;--mute2:#7a7a7a;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--good:#53c556;--bad:#eb6263;--band:rgba(51,140,237,.10)}}
+:root[data-theme="dark"]{color-scheme:dark;--plane:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;
+  --border:rgba(255,255,255,.10);--wash:rgba(255,255,255,.06);--mute:#4a4a4a;--mute2:#7a7a7a;
+  --s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--good:#53c556;--bad:#eb6263;--band:rgba(51,140,237,.10)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1280px;margin:0 auto;padding:20px 20px 60px}
+header.top{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+header.top h1{font-size:24px;margin:0;font-weight:650;letter-spacing:-.01em}
+header.top p{margin:2px 0 0;color:var(--ink2)}
+header.top .sp{flex:1}
+button,select{font:inherit;color:inherit}
+.btn{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:var(--wash)}
+.filters{position:sticky;top:0;z-index:20;background:var(--plane);padding:10px 0 10px;border-bottom:1px solid var(--border);margin-bottom:16px}
+.frow{display:flex;gap:10px 18px;flex-wrap:wrap;align-items:center}
+.frow+.frow{margin-top:8px}
+.flabel{color:var(--ink2);font-size:12px;margin-right:6px}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--border);border-radius:9px;padding:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:7px;cursor:pointer;color:var(--ink2);white-space:nowrap}
+.seg button:hover{color:var(--ink)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--surface)}
+select.pick{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 8px;max-width:230px}
+.chips{display:inline-flex;gap:6px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--border);border-radius:999px;padding:3px 6px 3px 9px;font-size:13px}
+.chip i,.dot{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.chip button{border:0;background:none;cursor:pointer;color:var(--ink2);padding:0 4px;font-size:15px;line-height:1}
+.chip button:hover{color:var(--ink)}
+.hint{color:var(--ink2);font-size:12px}
+nav.tabs{display:flex;gap:2px;flex-wrap:wrap;margin-bottom:16px;border-bottom:1px solid var(--border)}
+nav.tabs button{border:0;background:none;padding:9px 14px;cursor:pointer;color:var(--ink2);border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+nav.tabs button:hover{color:var(--ink)}
+nav.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h2{font-size:16px;margin:0 0 2px;font-weight:650}
+.card .sub{color:var(--ink2);margin:0 0 12px;max-width:900px}
+.chead{display:flex;gap:12px;align-items:flex-start;flex-wrap:wrap}
+.chead .sp{flex:1}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px}
+.tile .l{color:var(--ink2);font-size:12px}
+.tile .v{font-size:24px;font-weight:650;letter-spacing:-.01em;margin-top:2px}
+.tile .n{color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--ink2);font-size:12px;margin:0 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px}
+.legend i.ln{height:2px;width:16px;border-radius:1px}
+.legend i.dt{width:10px;height:10px;border-radius:50%}
+.chart{width:100%;overflow-x:auto}
+.chart svg{display:block}
+svg text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--ink2)}
+svg text.pri{fill:var(--ink)}
+svg text.b{font-weight:600;fill:var(--ink)}
+svg .grid{stroke:var(--grid);stroke-width:1}
+svg .axis{stroke:var(--axis);stroke-width:1}
+svg .row-hit{fill:transparent;cursor:pointer}
+svg .row-hit:hover{fill:var(--wash)}
+.tscroll{overflow-x:auto;margin:0 -6px}
+table.t{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+table.t th,table.t td{padding:6px 9px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--grid)}
+table.t th{color:var(--ink2);font-weight:500;font-size:12px;cursor:pointer;user-select:none;vertical-align:bottom;position:sticky;top:0;background:var(--surface)}
+table.t th.nosort{cursor:default}
+table.t th.sorted{color:var(--ink)}
+table.t th.l,table.t td.l{text-align:left}
+table.t td.c,table.t th.c{text-align:center}
+table.t tbody tr{cursor:pointer}
+table.t tbody tr:hover td{background:var(--wash)}
+table.t tr.unr td{color:var(--ink2)}
+table.t td .rk{color:var(--ink2);font-size:11px;margin-left:5px;display:inline-block;min-width:16px;text-align:right}
+table.t td.best{font-weight:650}
+table.t td .club{color:var(--ink2);font-size:12px}
+table.t td.name{position:sticky;left:0;background:var(--surface);z-index:1}
+table.t tbody tr:hover td.name{background:var(--surface)}
+table.t th.name{left:0;z-index:3}
+table.t th.grp{border-left:1px solid var(--grid)}
+table.t td.grp{border-left:1px solid var(--grid)}
+.nm{display:inline-flex;align-items:center;gap:7px}
+.nm .dot{width:9px;height:9px}
+.nm .dot.off{background:transparent}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--border);border-radius:5px;padding:0 5px;color:var(--ink2);margin-left:6px}
+.tg{display:inline-flex;gap:3px;vertical-align:middle}
+.tg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.tg i.h{background:#fff;border:1px solid var(--ink)}
+.tg i.m{background:#0b0b0b;border:2px solid var(--bad)}
+tr.unr .tg i{opacity:.6}
+.pos{color:var(--bad)} .neg{color:var(--good)}
+.hm{border-radius:4px;display:block;padding:3px 7px;margin:-2px -4px}
+#tip{position:fixed;z-index:50;pointer-events:none;background:var(--surface);border:1px solid var(--border);border-radius:9px;box-shadow:0 6px 24px rgba(0,0,0,.16);padding:8px 10px;font-size:12px;max-width:320px;display:none}
+#tip .th{color:var(--ink2);margin-bottom:4px}
+#tip .tr{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#tip .tr b{font-weight:650;font-variant-numeric:tabular-nums}
+#tip .tr span{display:inline-flex;align-items:center;gap:6px;color:var(--ink2)}
+#tip .k{display:inline-block;width:12px;height:2px;border-radius:1px;background:var(--mute2)}
+.empty{color:var(--ink2);padding:30px 10px;text-align:center}
+.notes{color:var(--ink2);font-size:13px}
+.notes li{margin-bottom:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+.two>.card{margin-bottom:0}
+.two{margin-bottom:16px}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:16px}
+.cmp .tile .v{font-size:20px}
+.load h2{font-size:18px}
+.load .rowi{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.load input[type=text]{flex:1;min-width:240px;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:9px 11px}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.primary:hover{opacity:.88;background:var(--ink)}
+.load .or{color:var(--ink2);margin:14px 0 6px}
+.load details{margin-top:14px;color:var(--ink2)}
+.load details summary{cursor:pointer;color:var(--ink)}
+.load .recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#loadStatus{margin-top:10px;min-height:20px;color:var(--ink2)}
+#loadStatus.bad{color:var(--bad)}
+.drop{border:1.5px dashed var(--axis);border-radius:10px;padding:14px;color:var(--ink2);text-align:center}
+.drop.over{background:var(--wash)}
+.warn{background:var(--wash);border:1px solid var(--border);border-radius:10px;padding:8px 12px;margin-bottom:12px;color:var(--ink2)}
+[hidden]{display:none!important}
+#err{background:#c62f30;color:#fff;padding:8px 12px;white-space:pre-wrap;display:none}
+@media (max-width:700px){.filters{position:static}.wrap{padding:14px 12px 40px}}
+@media print{.filters{position:static}.btn,nav.tabs,select.pick{display:none}.card{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div id="err"></div>
+<div class="wrap">
+  <header class="top">
+    <div><h1 id="title"></h1><p id="subtitle"></p></div>
+    <div class="sp"></div>
+    <button class="btn" id="btnNew" hidden title="Load another event or CSV file">Load another race</button>
+    <button class="btn" id="btnCsv" hidden title="Download all split times as a CSV file">CSV</button>
+    <button class="btn" id="btnSave" hidden title="Save this analysis as one HTML file that works offline – for email or messenger">Save as file</button>
+    <button class="btn" id="theme" title="Switch light / dark">◐ Theme</button>
+  </header>
+  <section class="card load" id="loader" hidden>
+    <h2>Load a race</h2>
+    <p class="sub">Paste the RaceResult event number or link of a biathlon race with split times (the timing system behind the protiming.ch live pages). The data is read directly from the timing server by your browser.</p>
+    <div class="rowi"><input type="text" id="evInput" placeholder="e.g. 437781 or https://my.raceresult.com/437781/" autocomplete="off"><button class="btn primary" id="evLoad">Load</button></div>
+    <div id="recentBox"><span class="flabel">Recent</span><div class="recent" id="recent"></div></div>
+    <div class="or">or open a CSV file with split times</div>
+    <div class="drop" id="drop">Drop a CSV file here or <label style="text-decoration:underline;cursor:pointer">choose a file<input type="file" id="csvFile" accept=".csv,text/csv" hidden></label>
+      <div style="font-size:12px;margin-top:4px">Columns: race, category, bib, name, year, club, status, start, shoot1, shoot2 … and one column per timing point (the "CSV" button of a loaded race gives an example).</div></div>
+    <div id="loadStatus"></div>
+    <details><summary>Where do I find the event number?</summary>
+      <p>On a <b>my.raceresult.com</b> page it is the number in the address. On a <b>protiming.ch</b> live page the number is not in the address: open the page, right-click → "View page source", and search for <code>RRPublish</code> – the number right after it (for example 437781) is the event number.</p></details>
+  </section>
+  <div id="app" hidden>
+  <div class="filters">
+    <div class="frow">
+      <div><span class="flabel">Race</span><span class="seg" id="raceSeg"></span></div>
+      <div><span class="flabel">Category</span><span class="seg" id="catSeg"></span></div>
+      <div id="penCtl"><span class="flabel" title="What a missed target costs in this race. Detected from the data – change it if it is wrong.">Missed target</span><span class="seg" id="penSeg"></span><span id="penSecBox"> <input type="number" id="penSec" min="1" max="180" step="1" style="width:62px;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:5px 6px"> <span class="flabel">s per miss</span></span></div>
+    </div>
+    <div class="frow">
+      <span class="flabel">Highlighted athletes</span>
+      <span class="chips" id="chips"></span>
+      <select class="pick" id="pick"></select>
+      <span class="hint" id="selHint">Up to 4. Click any row, line or dot to add or remove.</span>
+    </div>
+  </div>
+  <nav class="tabs" id="tabs"></nav>
+  <div id="warnBox"></div>
+  <main id="main"></main>
+  <div class="card notes">
+    <h2>About the data</h2>
+    <ul id="notes"></ul>
+  </div>
+  </div>
+</div>
+<div id="tip"></div>
+<script id="embedded" type="application/json">/*DATA*/null</script>
+<script>
+/*LOADER*/
+</script>
+<script>
+"use strict";
+const SRC='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+window.addEventListener('error',e=>{const d=document.getElementById('err');d.style.display='block';d.textContent+=e.message+' @'+e.lineno+'\n';});
+let DATA=JSON.parse(document.getElementById('embedded').textContent);
+
+/* ---------- helpers ---------- */
+const SVGNS='http://www.w3.org/2000/svg';
+function setA(e,a,svg){for(const k in a||{}){const v=a[k];if(v==null||v===false)continue;
+  if(k==='text')e.textContent=v;else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+  else if(k==='style'&&typeof v==='object')Object.assign(e.style,v);
+  else if(k==='class'&&!svg)e.className=v;else e.setAttribute(k,v);}return e;}
+function h(tag,a,...kids){const e=setA(document.createElement(tag),a);for(const k of kids.flat())if(k!=null&&k!==false)e.append(k);return e;}
+function s(tag,a,...kids){const e=setA(document.createElementNS(SVGNS,tag),a,true);for(const k of kids.flat())if(k!=null&&k!==false)e.append(k);return e;}
+const $=q=>document.querySelector(q);
+function fmt(t){if(t==null||isNaN(t))return '–';const neg=t<0;t=Math.abs(t);t=Math.round(t*10)/10;const m=Math.floor(t/60),sec=t-m*60;
+  return (neg?'−':'')+(m?m+':'+(sec<10?'0':'')+sec.toFixed(1):sec.toFixed(1));}
+function fmtD(t){if(t==null||isNaN(t))return '–';const r=Math.round(t*10)/10;return (r>0?'+':r<0?'−':'±')+fmt(Math.abs(r));}
+function fmtAxis(t){const neg=t<0;t=Math.abs(Math.round(t));const m=Math.floor(t/60),sec=t%60;return (neg?'−':'')+m+':'+(sec<10?'0':'')+sec;}
+function quantile(arr,q){const a=arr.filter(v=>v!=null).slice().sort((x,y)=>x-y);if(!a.length)return null;const i=(a.length-1)*q,lo=Math.floor(i),hi=Math.ceil(i);return a[lo]+(a[hi]-a[lo])*(i-lo);}
+const median=a=>quantile(a,.5);
+const mean=a=>{a=a.filter(v=>v!=null);return a.length?a.reduce((x,y)=>x+y,0)/a.length:null;};
+function niceStep(range,target,steps){for(const st of steps)if(range/st<=target)return st;return steps[steps.length-1];}
+const TSTEPS=[1,2,5,10,15,30,60,120,300,600,1200];
+
+/* ---------- model ---------- */
+function ptLabel(k,short,race){let m;race=race||(SC&&SC.race);
+  if(k==='start')return 'Start';if(k==='finish')return 'Finish';
+  if((m=k.match(/^lap(\d+)_pass(\d*)$/)))return (short?'L':'Lap ')+m[1]+' split'+(m[2]?' '+m[2]:'');
+  if((m=k.match(/^s(\d+)_(in|out)$/)))return (short?'R':'Range ')+m[1]+' '+m[2];
+  if((m=k.match(/^pen(\d+)_exit$/)))return race&&race.timePen?(short?'Exit '+m[1]:'After range '+m[1]):(short?'Pen '+m[1]:'After penalty loop '+m[1]);return k;}
+const COLORS=['var(--s1)','var(--s2)','var(--s3)','var(--s4)'];
+const r1=v=>Math.round(v*10)/10;
+let PEN_BASE=7;
+function slope(pairs){const n=pairs.length;if(n<6)return null;const mx=mean(pairs.map(p=>p[0])),my=mean(pairs.map(p=>p[1]));
+  let sxx=0,sxy=0;for(const [x,y] of pairs){sxx+=(x-mx)**2;sxy+=(x-mx)*(y-my);}return sxx>0?sxy/sxx:null;}
+/* Does a miss cost a penalty loop (time between range exit and the next timing point grows with the misses) or a time penalty? */
+function detectPenalty(r){
+  const tp=r.tp0,pairs=[];
+  for(const n of r.shoots){const i=tp.indexOf('s'+n+'_out'),nx=tp[i+1];if(i<0||!nx||nx==='finish'&&r.shoots.length>n)continue;
+    const st=r.athletes.filter(a=>a.t0[nx]!=null&&a.t0['s'+n+'_out']!=null&&a.sh[n-1]!=null).map(a=>[a.sh[n-1],a.t0[nx]-a.t0['s'+n+'_out']]);
+    const my=mean(st.map(p=>p[1]));for(const p of st)pairs.push([p[0],p[1]-my]);}
+  const sl=slope(pairs);return sl==null?'loop':sl>8?'loop':'time';}
+function derive(){
+  const zero=[];
+  DATA.races.forEach((r,ri)=>{
+    const N=r.nShoot;r.shoots=Array.from({length:N},(_,i)=>i+1);
+    if(!r.tp0){r.tp0=r.tp.slice();for(const a of r.athletes){a.t0=Object.assign({},a.t);delete a.t0.start;}r.autoPen=N?detectPenalty(r):'loop';}
+    const o=state.pen[ri]||{};r.timePen=(o.mode||r.autoPen)==='time';r.penSec=o.sec||45;
+    if(!r.timePen&&!r.noPenLine)for(const a of r.athletes){const t=a.t0;if(t.finish==null)continue;
+      for(const n of r.shoots)if(a.sh[n-1]===0&&t['pen'+n+'_exit']!=null&&t['s'+n+'_out']!=null)zero.push(t['pen'+n+'_exit']-t['s'+n+'_out']);}
+  });
+  PEN_BASE=median(zero)??7;
+  for(const r of DATA.races){
+    const N=r.nShoot,P=r.penSec;
+    r.tp=r.noPenLine?r.tp0.filter(k=>!/^pen/.test(k)):r.tp0.slice();
+    const tp=r.tp;
+    r.pts=['start',...tp];
+    r.segs=[];const laps={};let lap=1;
+    for(let i=1;i<r.pts.length;i++){const from=r.pts[i-1],to=r.pts[i];
+      let type='ski',label='',m;
+      if((m=to.match(/^s(\d+)_out$/))){type='range';label='Range '+m[1];lap=+m[1]+1;}
+      else if(!r.timePen&&(m=to.match(/^pen(\d+)_exit$/))){type='pen';label='Penalty '+m[1];}
+      const sg={key:'seg_'+to,from,to,type,label,desc:ptLabel(from,0,r)+' → '+ptLabel(to,0,r)};
+      if(type==='ski')(laps[lap]=laps[lap]||[]).push(sg);
+      r.segs.push(sg);}
+    for(const L in laps)laps[L].forEach((sg,i)=>sg.label='Lap '+L+(laps[L].length>1?'abcdefgh'[i]:''));
+    r.cats=[...new Set(r.athletes.map(a=>a.cat))];
+    // time-penalty races: is the penalty already inside the published finish time?
+    r.penIncluded=true;
+    if(r.timePen){const last=tp[tp.length-2];const sl=last?slope(r.athletes.filter(a=>a.t0.finish!=null&&a.t0[last]!=null).map(a=>[a.sh.reduce((x,y)=>x+(y||0),0),a.t0.finish-a.t0[last]])):null;
+      if(sl!=null)r.penIncluded=sl>P/2;}
+    for(const a of r.athletes){
+      const t0=a.t0,misses=a.sh.reduce((x,y)=>x+(y||0),0);
+      a.timed=t0.finish!=null;a.ok=a.timed&&/^\d+$/.test(a.status);a.race=r;
+      // ts: times used for section durations (no penalty seconds) · a.t: running time incl. time penalties incurred so far
+      const ts=Object.assign({start:0},t0),t=a.t={start:0};
+      if(r.timePen&&a.timed&&r.penIncluded)ts.finish=r1(t0.finish-P*misses);
+      let pc=0;for(const k of tp){const m=k.match(/^s(\d+)_out$/);if(r.timePen&&m)pc+=P*(a.sh[+m[1]-1]||0);
+        if(t0[k]!=null)t[k]=k==='finish'?(r.timePen?r1(ts.finish+P*misses):t0.finish):r1(t0[k]+pc);}
+      const m=a.m={};if(!a.timed)continue;
+      const d=(x,y)=>ts[x]!=null&&ts[y]!=null?r1(ts[y]-ts[x]):null;
+      for(const sg of r.segs)m[sg.key]=d(sg.from,sg.to);
+      m.finish=t.finish;m.range=0;m.pen=0;m.penLoss=0;m.misses=misses;
+      for(const n of r.shoots){
+        const rn=m['r'+n]=d('s'+n+'_in','s'+n+'_out');
+        const pn=m['p'+n]=r.timePen?P*(a.sh[n-1]||0):r.noPenLine?0:d('s'+n+'_out','pen'+n+'_exit');
+        const ln=m['l'+n]=r.timePen?pn:r.noPenLine?0:(pn!=null?Math.max(0,pn-PEN_BASE):null);
+        m.range=m.range==null||rn==null?null:m.range+rn;m.pen=m.pen==null||pn==null?null:m.pen+pn;
+        m.penLoss=m.penLoss==null||ln==null?null:m.penLoss+ln;}
+      for(const k of ['range','pen','penLoss'])if(m[k]!=null)m[k]=r1(m[k]);
+      m.ski=m.range!=null&&m.pen!=null?r1(m.finish-m.range-m.pen):null;
+      m.loop=m.misses&&m.penLoss!=null&&!r.noPenLine&&!r.timePen?r1(m.penLoss/m.misses):null;
+      m.clean=m.penLoss!=null?r1(m.finish-m.penLoss):null;
+      m.shoot=m.ski!=null?r1(m.range+m.pen):null;
+    }
+  }
+}
+
+/* ---------- state ---------- */
+const state={pen:{},race:0,cat:'all',sel:[],tab:'overview',flowMode:'gap',flowRef:'leader',bdMode:'loss',detail:false,sort:{}};
+const TABS=[['overview','Overview'],['flow','Race flow'],['breakdown','Time breakdown'],['ski','Skiing'],['shoot','Shooting'],['whatif','Clean-shooting what-if'],['compare','Head to head']];
+function selColor(a){const x=state.sel.find(x=>x.bib===a.bib);return x?COLORS[x.slot]:null;}
+function toggleSel(a){const i=state.sel.findIndex(x=>x.bib===a.bib);
+  if(i>=0)state.sel.splice(i,1);
+  else{if(state.sel.length>=4){flashHint();return;}
+    const used=state.sel.map(x=>x.slot);let slot=0;while(used.includes(slot))slot++;state.sel.push({bib:a.bib,slot});}
+  if(state.flowRef!=='leader'&&!state.sel.some(x=>x.bib===state.flowRef))state.flowRef='leader';
+  render();}
+function flashHint(){const e=$('#selHint');e.textContent='Maximum of 4 highlighted athletes – remove one first.';e.style.color='var(--bad)';setTimeout(()=>{e.textContent='Up to 4. Click any row, line or dot to add or remove.';e.style.color='';},2500);}
+
+/* ---------- scope: athletes in view + ranks ---------- */
+let SC=null;
+function buildScope(){
+  const race=DATA.races[state.race];
+  const all=race.athletes.filter(a=>state.cat==='all'||a.cat===state.cat);
+  const ranked=all.filter(a=>a.ok).sort((a,b)=>a.m.finish-b.m.finish);
+  const timed=all.filter(a=>a.timed);
+  const cache={};
+  function ranks(key,pop,get){const id=key+(pop===timed?'|t':'');if(cache[id])return cache[id];
+    const g=get||(a=>a.m[key]);const arr=pop.filter(a=>g(a)!=null).sort((a,b)=>g(a)-g(b));
+    const map=new Map();let prev=null,rk=0;arr.forEach((a,i)=>{const v=g(a);if(v!==prev){rk=i+1;prev=v;}map.set(a.bib,rk);});
+    return cache[id]={map,best:arr.length?g(arr[0]):null,n:arr.length};}
+  SC={race,all,ranked,timed,
+    rank:(a,key,pop)=>ranks(key,pop||ranked).map.get(a.bib),
+    best:(key,pop)=>ranks(key,pop||ranked).best,
+    ptRank:(a,pt)=>ranks('pt_'+pt,ranked,x=>x.t[pt]).map.get(a.bib),
+    ptBest:pt=>pt==='start'?0:ranks('pt_'+pt,ranked,x=>x.t[pt]).best,
+    sel:()=>state.sel.map(x=>all.find(a=>a.bib===x.bib)).filter(Boolean)};
+}
+
+/* ---------- tooltip ---------- */
+const tipEl=$('#tip');
+function tip(ev,head,rows){tipEl.replaceChildren(h('div',{class:'th',text:head}),...rows.map(r=>h('div',{class:'tr'},h('span',null,r.color!==undefined?h('i',{class:'k',style:{background:r.color||'var(--mute2)'}}):null,r.label),h('b',{text:r.value}))));
+  tipEl.style.display='block';const w=tipEl.offsetWidth,hh=tipEl.offsetHeight;let x=ev.clientX+14,y=ev.clientY+14;
+  if(x+w>innerWidth-8)x=ev.clientX-w-14;if(y+hh>innerHeight-8)y=ev.clientY-hh-14;tipEl.style.left=Math.max(4,x)+'px';tipEl.style.top=Math.max(4,y)+'px';}
+function untip(){tipEl.style.display='none';}
+
+/* ---------- shared bits ---------- */
+function nameCell(a,extra){const c=selColor(a);return h('span',{class:'nm'},h('i',{class:'dot'+(c?'':' off'),style:c?{background:c}:null}),h('span',null,a.name,extra||null));}
+function targets(n){const g=h('span',{class:'tg',title:n==null?'':(5-n)+' hits, '+n+' misses'});for(let i=0;i<5;i++)g.append(h('i',{class:i<5-(n||0)?'h':'m'}));return g;}
+function card(title,sub,...kids){return h('section',{class:'card'},h('h2',{text:title}),sub?h('p',{class:'sub',text:sub}):null,...kids);}
+function legend(items){return h('div',{class:'legend'},items.map(([c,l,kind])=>h('span',null,h('i',{class:kind||'',style:{background:c}}),l)));}
+function segCtl(opts,cur,on){return h('span',{class:'seg'},opts.map(([v,l])=>h('button',{'aria-pressed':String(v===cur),text:l,onclick:()=>on(v)})));}
+function chartBox(minW){const d=h('div',{class:'chart'});d._minW=minW||640;return d;}
+function boxW(box){return Math.max(box._minW,Math.floor(box.clientWidth||box.parentElement?.clientWidth||900));}
+function capFor(vals){const mx=Math.max(...vals),q=quantile(vals,.9);return (q>0&&mx>q*1.6)?q*1.25:mx;}
+function breakMark(x,y,hgt){return s('g',null,[-3,2].map(dx=>s('line',{x1:x+dx-2,y1:y+hgt+2,x2:x+dx+2,y2:y-2,stroke:'var(--surface)','stroke-width':2.5})));}
+
+/* generic sortable table */
+function table(id,cols,rows,defKey,opts){opts=opts||{};
+  const st=state.sort[id]||(state.sort[id]={key:defKey,dir:1});
+  const col=cols.find(c=>c.key===st.key)||cols.find(c=>c.key===defKey);
+  const val=a=>{const v=col.val(a);return v==null||(typeof v==='number'&&isNaN(v))?null:v;};
+  const sorted=rows.slice().sort((a,b)=>{const ua=opts.unranked&&opts.unranked(a),ub=opts.unranked&&opts.unranked(b);if(ua!==ub)return ua?1:-1;
+    const x=val(a),y=val(b);if(x==null&&y==null)return 0;if(x==null)return 1;if(y==null)return -1;
+    return (typeof x==='string'?x.localeCompare(y):x-y)*st.dir;});
+  const thead=h('thead',null,h('tr',null,cols.map(c=>h('th',{class:[c.cls||'',c.key===st.key?'sorted':'',c.grp?'grp':''].join(' '),title:c.title||'',
+    onclick:()=>{if(st.key===c.key)st.dir*=-1;else{st.key=c.key;st.dir=1;}render();}},c.label+(c.key===st.key?(st.dir>0?' ▲':' ▼'):'')))));
+  const tb=h('tbody',null,sorted.map(a=>h('tr',{class:opts.unranked&&opts.unranked(a)?'unr':'',onclick:()=>toggleSel(a)},cols.map(c=>{const td=h('td',{class:(c.cls||'')+(c.grp?' grp':'')});const out=c.cell(a,td);if(out!=null)td.append(...[].concat(out));return td;}))));
+  return h('div',{class:'tscroll'},h('table',{class:'t'},thead,tb));}
+function timeRank(key,pop,o){o=o||{};return {key,label:o.label||key,title:o.title,grp:o.grp,val:a=>a.m[key],cell:(a,td)=>{const v=a.m[key];if(v==null)return '–';
+  const rk=(pop?pop(a):a.ok)?SC.rank(a,key,o.pop):null;if(rk===1)td.classList.add('best');
+  return [o.fmt?o.fmt(v):fmt(v),h('span',{class:'rk',text:rk??''})];}};}
+
+function pctCol(key,label,title,grp){return {key:'pct_'+key,label,title,grp,val:a=>a.m[key],cell:(a,td)=>{const v=a.m[key],b=SC.best(key);if(v==null||!a.ok||!b)return '–';
+  if(v===b)td.classList.add('best');return '+'+((v-b)/b*100).toFixed(1)+'%';}};}
+/* ---------- OVERVIEW ---------- */
+function viewOverview(root){
+  const {ranked,all,timed,race}=SC;
+  if(!ranked.length){root.append(h('div',{class:'empty',text:'No ranked athletes in this view.'}));return;}
+  const win=ranked[0],fs=ranked.filter(a=>a.m.ski!=null).sort((a,b)=>a.m.ski-b.m.ski)[0];
+  const N=race.nShoot,shots=timed.length*5*N,miss=timed.reduce((x,a)=>x+a.m.misses,0);
+  const bestShoot=ranked.filter(a=>a.m.shoot!=null).sort((a,b)=>a.m.shoot-b.m.shoot)[0];
+  const tile=(l,v,n)=>h('div',{class:'tile'},h('div',{class:'l',text:l}),h('div',{class:'v',text:v}),h('div',{class:'n',text:n||'',title:n||''}));
+  root.append(h('div',{class:'tiles'},
+    tile('Athletes',String(all.length),ranked.length+' ranked · '+all.filter(a=>a.status==='DSQ').length+' DSQ · '+all.filter(a=>a.status==='DNS').length+' DNS'),
+    tile('Winning time',fmt(win.m.finish),win.name),
+    fs?tile('Fastest ski time',fmt(fs.m.ski),fs.name):null,
+    bestShoot&&N?tile(race.timePen?'Least range + penalty time':'Least time on range + loops',fmt(bestShoot.m.shoot),bestShoot.name+' · '+bestShoot.sh.join('+')+' misses'):null,
+    N?tile('Hit rate',Math.round((1-miss/shots)*100)+'%',(miss/timed.length).toFixed(1)+' misses per athlete'):null,
+    N?tile('Median range time',fmt(median(timed.flatMap(a=>race.shoots.map(n=>a.m['r'+n])))),'entry to exit, per shooting'):null,
+    N&&!race.noPenLine&&!race.timePen?tile('Median penalty loop',fmt(median(timed.map(a=>a.m.loop)))+' s','per loop'):null));
+
+  // scatter
+  const sc=chartBox(520);
+  root.append(card('Skier or shooter?','Each dot is an athlete. Further left = faster on the skis, further down = less time lost on the range and to penalties. Bottom-left is the complete race.',sc));
+  drawScatter(sc);
+
+  const segCols=state.detail?race.segs.map((sg,i)=>timeRank(sg.key,null,{label:sg.label,title:sg.desc,grp:i===0})):[];
+  const cols=[
+    {key:'rk',label:'Rk',title:'Rank in the current view',val:a=>a.m.finish,cell:a=>a.ok?String(SC.rank(a,'finish')):a.status},
+    {key:'bib',label:'Bib',val:a=>a.bib,cell:a=>String(a.bib)},
+    {key:'name',label:'Athlete',cls:'l name',val:a=>a.name,cell:a=>h('div',null,nameCell(a),h('div',{class:'club',style:{marginLeft:'16px'},text:a.club+' · '+a.year}))},
+    {key:'cat',label:'Category',cls:'l',val:a=>a.cat,cell:a=>a.cat+(a.ok?' · '+a.status:'')},
+    ...race.shoots.map(n=>({key:'s'+n,label:'Shoot '+n,cls:'c',val:a=>a.sh[n-1],cell:a=>a.timed?targets(a.sh[n-1]):'–'})),
+    {key:'time',label:'Time',val:a=>a.m.finish,cell:(a,td)=>{if(a.ok&&SC.rank(a,'finish')===1)td.classList.add('best');return fmt(a.m.finish);}},
+    {key:'behind',label:'Behind',val:a=>a.m.finish,cell:a=>a.ok?fmtD(a.m.finish-win.m.finish):'–'},
+    timeRank('ski',null,{label:'Ski time',title:'Finish time minus range time minus penalty-loop time',grp:true}),
+    timeRank('range',null,{label:'Range',title:'Both shootings, range entry to exit'}),
+    timeRank('pen',null,{label:'Penalty',title:race.timePen?'Time penalties: '+race.penSec+' s per miss':'Range exit to end of penalty loop, all shootings (about '+PEN_BASE.toFixed(0)+' s each with zero misses)'}),
+    pctCol('finish','Total %','Finish time: percent slower than the fastest in view',true),
+    pctCol('ski','Ski %','Ski time: percent slower than the fastest skier in view'),
+    pctCol('shoot','Shooting %','Range + penalty time: percent slower than the best in view'),
+    ...segCols];
+  root.append(h('section',{class:'card'},
+    h('div',{class:'chead'},h('div',null,h('h2',{text:'Results'}),h('p',{class:'sub',text:'Small grey numbers are the rank for that column within the current view; the % columns show the time lost to the fastest in view. Click a column header to sort, click a row to highlight the athlete everywhere.'})),h('div',{class:'sp'}),
+      segCtl([[false,'Summary'],[true,'All segments']],state.detail,v=>{state.detail=v;render();})),
+    table('res',cols,all,'rk',{unranked:a=>!a.ok})));
+}
+function drawScatter(box){
+  const pop=SC.ranked.filter(a=>a.m.ski!=null);if(pop.length<2){box.append(h('div',{class:'empty',text:'Not enough athletes.'}));return;}
+  const bs=SC.best('ski'),bh=SC.best('shoot');
+  const X=a=>a.m.ski-bs,Y=a=>a.m.shoot-bh;
+  const W=boxW(box),H=380,m={l:64,r:24,t:14,b:46};
+  const xmax=capFor(pop.map(X))*1.05,ymax=Math.max(...pop.map(Y))*1.08;
+  const x=v=>m.l+Math.min(v,xmax)/xmax*(W-m.l-m.r),y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  const svg=s('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Ski time behind fastest versus time on range and penalty loops'});
+  const xs=niceStep(xmax,7,TSTEPS),ys=niceStep(ymax,6,TSTEPS);
+  for(let v=0;v<=xmax;v+=xs)svg.append(s('line',{class:'grid',x1:x(v),x2:x(v),y1:m.t,y2:H-m.b}),s('text',{x:x(v),y:H-m.b+16,'text-anchor':'middle',text:'+'+fmtAxis(v)}));
+  for(let v=0;v<=ymax;v+=ys)svg.append(s('line',{class:'grid',x1:m.l,x2:W-m.r,y1:y(v),y2:y(v)}),s('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:'+'+fmtAxis(v)}));
+  svg.append(s('text',{x:(m.l+W-m.r)/2,y:H-8,'text-anchor':'middle',text:'Ski time behind the fastest skier →'}),
+    s('text',{x:14,y:(m.t+H-m.b)/2,'text-anchor':'middle',transform:`rotate(-90 14 ${(m.t+H-m.b)/2})`,text:'Range + penalty time behind best →'}));
+  const over=pop.filter(a=>X(a)>xmax).length;
+  if(over)svg.append(s('text',{x:W-m.r,y:m.t+10,'text-anchor':'end',text:over+' athlete'+(over>1?'s':'')+' beyond the right edge shown at the edge'}));
+  const pts=pop.map(a=>({a,px:x(X(a)),py:y(Y(a)),c:selColor(a)}));
+  pts.sort((p,q)=>(p.c?1:0)-(q.c?1:0));
+  const marks=new Map();
+  for(const p of pts){const c=s('circle',{cx:p.px,cy:p.py,r:p.c?6:4.5,fill:p.c||'var(--mute2)',stroke:'var(--surface)','stroke-width':2});marks.set(p.a.bib,c);svg.append(c);
+    if(p.c){const right=p.px<W-170;svg.append(s('text',{class:'pri',x:p.px+(right?10:-10),y:p.py+4,'text-anchor':right?'start':'end',text:p.a.name}));}}
+  const hit=s('rect',{x:0,y:0,width:W,height:H,fill:'transparent',style:'cursor:pointer'});svg.append(hit);
+  let cur=null;
+  const near=ev=>{const r=svg.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top;let best=null,bd=1e9;for(const p of pts){const d=(p.px-px)**2+(p.py-py)**2;if(d<bd){bd=d;best=p;}}return bd<40*40?best:null;};
+  hit.addEventListener('pointermove',ev=>{const p=near(ev);if(cur&&cur!==p)marks.get(cur.a.bib).setAttribute('r',cur.c?6:4.5);cur=p;if(!p){untip();return;}
+    marks.get(p.a.bib).setAttribute('r',8);
+    tip(ev,p.a.name+' · '+p.a.cat,[{label:'Final rank',value:String(SC.rank(p.a,'finish'))},{label:'Ski time (rank '+SC.rank(p.a,'ski')+')',value:fmt(p.a.m.ski)+'  '+fmtD(X(p.a))},{label:'Range + penalty (rank '+SC.rank(p.a,'shoot')+')',value:fmt(p.a.m.shoot)+'  '+fmtD(Y(p.a))},{label:'Misses',value:p.a.sh.join(' + ')}]);});
+  hit.addEventListener('pointerleave',()=>{if(cur)marks.get(cur.a.bib).setAttribute('r',cur.c?6:4.5);cur=null;untip();});
+  hit.addEventListener('click',ev=>{const p=near(ev);if(p)toggleSel(p.a);});
+  box.append(svg);
+}
+
+/* ---------- RACE FLOW ---------- */
+function viewFlow(root){
+  const sel=SC.sel();
+  const refOpts=[['leader','Leader at each point'],...sel.map(a=>[a.bib,a.name])];
+  const box=chartBox(720);
+  root.append(h('section',{class:'card'},
+    h('div',{class:'chead'},h('div',null,h('h2',{text:state.flowMode==='gap'?'Gap through the race':'Position through the race'}),
+      h('p',{class:'sub',text:state.flowMode==='gap'?'Time behind the reference at every timing point (net times from each athlete\'s own start). A line that drops is losing time on that section; a flat line is matching the reference. Shaded bands are the shootings.'+(SC.race.timePen?' Time penalties ('+SC.race.penSec+' s per miss) are added at the shooting where they were incurred.':''):'Rank at every timing point within the current view, based on net time.'})),
+      h('div',{class:'sp'}),
+      segCtl([['gap','Time gap'],['rank','Position']],state.flowMode,v=>{state.flowMode=v;render();})),
+    state.flowMode==='gap'?h('div',{style:{margin:'0 0 10px'}},h('span',{class:'flabel',text:'Reference'}),segCtl(refOpts,state.flowRef,v=>{state.flowRef=v;render();})):null,
+    box));
+  drawFlow(box,{mode:state.flowMode,ref:state.flowRef});
+  // table twin
+  const pts=SC.race.pts.slice(1);
+  const cols=[{key:'finish',label:'Rk',val:a=>a.m.finish,cell:a=>a.ok?String(SC.rank(a,'finish')):a.status},
+    {key:'name',label:'Athlete',cls:'l name',val:a=>a.name,cell:a=>nameCell(a)},
+    ...pts.map(p=>({key:'pt_'+p,label:ptLabel(p,1),title:ptLabel(p),val:a=>a.t[p],cell:(a,td)=>{const v=a.t[p];if(v==null)return '–';const rk=a.ok?SC.ptRank(a,p):null;if(rk===1)td.classList.add('best');return [fmt(v),h('span',{class:'rk',text:rk??''})];}}))];
+  root.append(card('Running time at each timing point','Net time since the athlete\'s own start, with the rank at that point.',table('flowt',cols,SC.timed,'finish',{unranked:a=>!a.ok})));
+}
+function drawFlow(box,o){
+  const race=SC.race,gap=o.mode==='gap';
+  let pop=SC.ranked.slice();const sel=SC.sel().filter(a=>a.ok);
+  if(o.only)pop=sel;
+  if(pop.length<2){box.append(h('div',{class:'empty',text:'Not enough ranked athletes to draw this chart.'}));return;}
+  const pts=gap?race.pts:race.pts.slice(1);
+  const refA=o.ref!=='leader'?SC.all.find(a=>a.bib===o.ref):null;
+  const val=(a,p)=>{if(a.t[p]==null)return null;if(!gap)return SC.ptRank(a,p);const r=refA?refA.t[p]:SC.ptBest(p);return r==null?null:a.t[p]-r;};
+  const W=boxW(box),H=gap?460:Math.max(360,pop.length*13+90),m={l:58,r:168,t:30,b:40};
+  const finals=pop.map(a=>val(a,'finish')).filter(v=>v!=null);
+  let lo=0,hi;
+  if(gap){const selV=sel.concat(refA?[refA]:[]).flatMap(a=>pts.map(p=>val(a,p))).filter(v=>v!=null);
+    const allV=pop.flatMap(a=>pts.map(p=>val(a,p))).filter(v=>v!=null);
+    hi=o.only?Math.max(...allV,1):Math.max(Math.min(Math.max(...finals),quantile(finals,.85)*1.15),...selV,5);
+    lo=Math.min(0,...(o.only?allV:selV),refA?Math.max(-hi,Math.min(...allV)):0);
+    if(hi-lo<5)hi=lo+5;}
+  else{lo=1;hi=Math.max(...pop.map(a=>SC.ptRank(a,'finish')||1),2);}
+  const x=i=>m.l+i/(pts.length-1)*(W-m.l-m.r),y=v=>m.t+(v-lo)/(hi-lo)*(H-m.t-m.b);
+  const svg=s('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':gap?'Time gap at each timing point':'Rank at each timing point'});
+  const clipId='clip'+Math.random().toString(36).slice(2);
+  svg.append(s('defs',null,s('clipPath',{id:clipId},s('rect',{x:m.l-2,y:m.t-8,width:W-m.l-m.r+4,height:H-m.t-m.b+16}))));
+  for(const n of race.shoots){const i1=pts.indexOf('s'+n+'_in'),i2=pts.indexOf('s'+n+'_out');if(i1>=0)svg.append(s('rect',{x:x(i1),y:m.t-8,width:x(i2)-x(i1),height:H-m.t-m.b+16,fill:'var(--band)',rx:3}),s('text',{x:(x(i1)+x(i2))/2,y:m.t-14,'text-anchor':'middle',text:'Shooting '+n}));}
+  if(gap){const st=niceStep(hi-lo,7,TSTEPS);for(let v=Math.ceil(lo/st)*st;v<=hi;v+=st)svg.append(s('line',{class:v===0?'axis':'grid',x1:m.l,x2:W-m.r,y1:y(v),y2:y(v)}),s('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:(v>0?'+':'')+fmtAxis(v)}));}
+  else{const st=hi>30?5:hi>12?2:1;for(let v=1;v<=hi;v+=(v===1&&st>1?st-1:st))svg.append(s('line',{class:'grid',x1:m.l,x2:W-m.r,y1:y(v),y2:y(v)}),s('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:String(v)}));}
+  pts.forEach((p,i)=>svg.append(s('text',{x:x(i),y:H-m.b+22,'text-anchor':i===0?'start':'middle',text:ptLabel(p,1)})));
+  const g=s('g',{'clip-path':`url(#${clipId})`});svg.append(g);
+  const path=a=>{let d='',pen=false;pts.forEach((p,i)=>{const v=val(a,p);if(v==null){pen=false;return;}d+=(pen?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1);pen=true;});return d;};
+  const lines=new Map();
+  const order=pop.slice().sort((a,b)=>(selColor(a)?1:0)-(selColor(b)?1:0));
+  for(const a of order){const c=selColor(a);const pth=s('path',{d:path(a),fill:'none',stroke:c||'var(--mute)','stroke-width':c?2.25:1.25,'stroke-linejoin':'round','stroke-linecap':'round',opacity:c?1:.85});lines.set(a.bib,pth);g.append(pth);}
+  // end labels for selected
+  const labs=sel.filter(a=>val(a,'finish')!=null).map(a=>({a,y0:y(val(a,'finish'))})).sort((p,q)=>p.y0-q.y0);
+  let prev=-1e9;for(const l of labs){l.y=Math.max(l.y0,prev+15);prev=l.y;}
+  const xe=x(pts.length-1);
+  for(const l of labs){const c=selColor(l.a);
+    svg.append(s('circle',{cx:xe,cy:l.y0,r:4.5,fill:c,stroke:'var(--surface)','stroke-width':2}));
+    if(Math.abs(l.y-l.y0)>2)svg.append(s('line',{x1:xe+6,y1:l.y0,x2:xe+12,y2:l.y,stroke:'var(--axis)'}));
+    svg.append(s('text',{class:'pri',x:xe+14,y:l.y+4,text:l.a.name.length>21?l.a.name.slice(0,20)+'…':l.a.name}));}
+  const hidden=gap&&!o.only?finals.filter(v=>v>hi).length:0;
+  if(hidden)svg.append(s('text',{x:W-m.r,y:H-m.b-4,'text-anchor':'end',text:hidden+' athlete'+(hidden>1?'s':'')+' further back run off the bottom of the chart'}));
+  const cross=s('line',{class:'axis',y1:m.t-8,y2:H-m.b+8,visibility:'hidden'});svg.append(cross);
+  const hit=s('rect',{x:m.l-10,y:m.t-8,width:W-m.l-m.r+20,height:H-m.t-m.b+16,fill:'transparent',style:'cursor:pointer'});svg.append(hit);
+  let cur=null;
+  const find=ev=>{const r=svg.getBoundingClientRect(),px=ev.clientX-r.left,py=ev.clientY-r.top;
+    const i=Math.max(0,Math.min(pts.length-1,Math.round((px-m.l)/(W-m.l-m.r)*(pts.length-1))));
+    let best=null,bd=1e9;for(const a of pop){const v=val(a,pts[i]);if(v==null)continue;const d=Math.abs(y(v)-py);if(d<bd){bd=d;best=a;}}return {i,a:bd<30?best:null};};
+  const unhov=()=>{if(cur){const c=selColor(cur);const l=lines.get(cur.bib);l.setAttribute('stroke',c||'var(--mute)');l.setAttribute('stroke-width',c?2.25:1.25);}cur=null;};
+  hit.addEventListener('pointermove',ev=>{const f=find(ev);unhov();cross.setAttribute('x1',x(f.i));cross.setAttribute('x2',x(f.i));cross.setAttribute('visibility','visible');
+    const p=pts[f.i];const rows=[];const fv=v=>v==null?'–':gap?fmtD(v):'P'+v;
+    if(f.a&&!selColor(f.a)){cur=f.a;const l=lines.get(cur.bib);l.setAttribute('stroke','var(--ink)');l.setAttribute('stroke-width',2);g.append(l);}
+    else if(f.a)cur=f.a;
+    for(const a of sel)rows.push({color:selColor(a),label:a.name,value:fv(val(a,p))+(gap?'':'')});
+    if(f.a&&!selColor(f.a))rows.push({color:'var(--ink)',label:f.a.name,value:fv(val(f.a,p))});
+    if(!rows.length){untip();return;}
+    tip(ev,ptLabel(p)+(gap?(refA?' · vs '+refA.name:' · behind leader'):' · position'),rows);});
+  hit.addEventListener('pointerleave',()=>{unhov();cross.setAttribute('visibility','hidden');untip();});
+  hit.addEventListener('click',ev=>{const f=find(ev);if(f.a)toggleSel(f.a);});
+  box.append(svg);
+}
+
+/* ---------- row charts (one row per athlete) ---------- */
+function rowChart(box,rows,o){ // o: left, right, draw(a,g,y,cy,x0,x1), tipFn(a), axis(svg,x0,x1,top,bottom)
+  const RH=24,W=boxW(box),top=o.top??26,H=top+rows.length*RH+10,x0=o.left??210,x1=W-(o.right??90);
+  const svg=s('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.label||''});
+  if(o.axis)o.axis(svg,x0,x1,top,H-10);
+  rows.forEach((a,i)=>{const yy=top+i*RH,cy=yy+RH/2,c=selColor(a);
+    const hit=s('rect',{class:'row-hit',x:0,y:yy,width:W,height:RH,rx:4});
+    hit.addEventListener('pointermove',ev=>{const t=o.tipFn(a);tip(ev,t[0],t[1]);});hit.addEventListener('pointerleave',untip);hit.addEventListener('click',()=>toggleSel(a));
+    svg.append(hit);
+    const g=s('g',{style:'pointer-events:none'});
+    g.append(s('text',{x:26,y:cy+4,'text-anchor':'end',text:o.rk?String(o.rk(a)??''):String(i+1)}));
+    if(c)g.append(s('circle',{cx:38,cy,r:4.5,fill:c}));
+    const nm=a.name.length>24?a.name.slice(0,23)+'…':a.name;
+    g.append(s('text',{class:c?'b':'pri',x:48,y:cy+4,text:nm}));
+    o.draw(a,g,yy,cy,x0,x1);svg.append(g);});
+  box.append(svg);}
+function timeAxis(dom,st,pre){return (svg,x0,x1,top,bot)=>{for(let v=Math.ceil(dom[0]/st)*st;v<=dom[1]+1e-6;v+=st){const xx=x0+(v-dom[0])/(dom[1]-dom[0])*(x1-x0);
+  svg.append(s('line',{class:v===0?'axis':'grid',x1:xx,x2:xx,y1:top-4,y2:bot}),s('text',{x:xx,y:top-10,'text-anchor':'middle',text:(pre||'')+fmtAxis(v)}));}};}
+function bar(x,y,w,hgt,fill,roundEnd){w=Math.max(0,w);if(w<.5)return null;const r=roundEnd?Math.min(4,w):0;
+  return s('path',{d:`M${x} ${y}h${w-r}${r?`a${r} ${r} 0 0 1 ${r} ${r}v${hgt-2*r}a${r} ${r} 0 0 1 ${-r} ${r}`:`v${hgt}`}h${-(w-r)}z`,fill});}
+
+const penName=()=>SC.race.timePen?'Time penalties':'Penalty loops';
+/* ---------- BREAKDOWN ---------- */
+function viewBreakdown(root){
+  const pop=SC.ranked.filter(a=>a.m.ski!=null);
+  const box=chartBox(680);const loss=state.bdMode==='loss';
+  root.append(h('section',{class:'card'},
+    h('div',{class:'chead'},h('div',null,h('h2',{text:loss?'Where the time was lost':'Where the time was spent'}),
+      h('p',{class:'sub',text:loss?'Time lost to the best athlete in this view on each component: skiing, range time and penalties. Together they explain the distance to a "perfect" race.':'Total race time split into skiing, time on the range and penalties.'})),
+      h('div',{class:'sp'}),segCtl([['loss','Time lost vs best'],['total','Total time']],state.bdMode,v=>{state.bdMode=v;render();})),
+    legend([['var(--s1)','Skiing'],['var(--s2)','Range (entry to exit)'],['var(--s3)',penName()]]),box));
+  if(!pop.length){box.append(h('div',{class:'empty',text:'No ranked athletes in this view.'}));return;}
+  const b={ski:SC.best('ski'),range:SC.best('range'),pen:SC.best('pen')};
+  const parts=a=>loss?[a.m.ski-b.ski,a.m.range-b.range,a.m.pen-b.pen]:[a.m.ski,a.m.range,a.m.pen];
+  const tot=a=>parts(a).reduce((x,y)=>x+y,0);
+  const cap=loss?capFor(pop.map(tot)):Math.max(...pop.map(tot));
+  const st=niceStep(cap,8,TSTEPS);
+  rowChart(box,pop,{label:'Time breakdown per athlete',rk:a=>SC.rank(a,'finish'),right:86,
+    axis:timeAxis([0,cap],st,loss?'+':''),
+    draw:(a,g,yy,cy,x0,x1)=>{const sc=(x1-x0)/cap;let xx=x0;const ps=parts(a),cols=['var(--s1)','var(--s2)','var(--s3)'];let clipped=false;
+      ps.forEach((v,i)=>{let w=v*sc;if(xx+w>x1+.5){w=x1-xx;clipped=true;}const last=i===2||clipped;const el=bar(xx,cy-7,Math.max(0,w-(last?0:2)),14,cols[i],last);if(el)g.append(el);xx+=Math.max(0,w);});
+      if(clipped)g.append(breakMark(x1-12,cy-7,14));
+      g.append(s('text',{class:'pri',x:Math.min(xx,x1)+8,y:cy+4,text:loss?fmtD(tot(a)):fmt(tot(a))}));},
+    tipFn:a=>{const ps=parts(a),f=loss?fmtD:fmt;return [a.name+' · rank '+SC.rank(a,'finish')+' · '+fmt(a.m.finish),[
+      {color:'var(--s1)',label:'Skiing (rank '+SC.rank(a,'ski')+')',value:f(ps[0])},{color:'var(--s2)',label:'Range (rank '+SC.rank(a,'range')+')',value:f(ps[1])},
+      {color:'var(--s3)',label:penName()+' · '+a.sh.join('+')+' misses',value:f(ps[2])},{label:loss?'Total vs best components':'Total',value:f(tot(a))}]];}});
+}
+
+/* ---------- SKIING ---------- */
+const RAMP=['#cce3fd','#b6d5f8','#9dc8f7','#84b9f3','#6aabf1','#519ced','#338ced','#257de0','#2370cd','#1b64be','#1757ac','#0f4a96','#0e3d7e'];
+function isDark(){return getComputedStyle(document.documentElement).colorScheme.includes('dark');}
+function heat(frac){const n=RAMP.length,i=Math.max(0,Math.min(n-1,Math.round(frac*(n-1))));const dark=isDark();const idx=dark?n-1-i:i;
+  return {bg:RAMP[idx],fg:idx>=6?'#fff':'#0b0b0b'};}
+function viewSki(root){
+  const pop=SC.ranked.filter(a=>a.m.ski!=null).sort((a,b)=>a.m.ski-b.m.ski);
+  if(!pop.length){root.append(h('div',{class:'empty',text:'No ranked athletes in this view.'}));return;}
+  const box=chartBox(640);
+  root.append(card('Pure ski speed','Ski time = finish time minus range time and penalties, so shooting results do not influence it. Bars show the deficit to the fastest skier; on the right is the final rank, with ▲/▼ showing the places gained or lost through shooting.',box));
+  const best=pop[0].m.ski,V=a=>a.m.ski-best,cap=capFor(pop.map(V))||1,st=niceStep(cap,8,TSTEPS);
+  rowChart(box,pop,{label:'Ski time behind fastest',right:170,axis:timeAxis([0,cap],st,'+'),
+    draw:(a,g,yy,cy,x0,x1)=>{const sc=(x1-x0)/cap;const w=Math.min(V(a)*sc,x1-x0);const el=bar(x0,cy-7,w,14,'var(--s1)',true);if(el)g.append(el);
+      if(V(a)>cap)g.append(breakMark(x1-12,cy-7,14));
+      g.append(s('text',{class:'pri',x:x0+w+8,y:cy+4,text:V(a)===0?fmt(a.m.ski):fmtD(V(a))}));
+      const fr=SC.rank(a,'finish'),sr=SC.rank(a,'ski'),d=fr-sr;
+      g.append(s('text',{x:x1+160,y:cy+4,'text-anchor':'end',text:'final rank '+fr+(d>0?'  ▼'+d:d<0?'  ▲'+(-d):'  =')}));},
+    tipFn:a=>[a.name+' · '+a.cat,[{label:'Ski time (rank '+SC.rank(a,'ski')+')',value:fmt(a.m.ski)},{label:'Behind fastest',value:fmtD(V(a))},{label:'% slower',value:(V(a)/best*100).toFixed(1)+'%'},{label:'Final rank',value:String(SC.rank(a,'finish'))}]]});
+
+  // heatmap table
+  const segs=SC.race.segs.filter(x=>x.type==='ski');
+  const pct=(a,k)=>a.m[k]==null?null:(a.m[k]-SC.best(k))/SC.best(k);
+  const allp=pop.flatMap(a=>segs.map(sg=>pct(a,sg.key))).filter(v=>v!=null);
+  const pmax=Math.max(quantile(allp,.9)||.01,.01);
+  const hcell=k=>(a,td)=>{const v=a.m[k];if(v==null)return '–';const p=pct(a,k),c=heat(Math.min(1,p/pmax));
+    td.title=fmt(v)+' · rank '+SC.rank(a,k)+' · '+fmtD(v-SC.best(k));
+    return h('span',{class:'hm',style:{background:c.bg,color:c.fg},text:(p*100).toFixed(1)+'%'});};
+  const cols=[{key:'ski',label:'Ski rk',val:a=>a.m.ski,cell:a=>String(SC.rank(a,'ski'))},
+    {key:'name',label:'Athlete',cls:'l name',val:a=>a.name,cell:a=>nameCell(a)},
+    {key:'skit',label:'Ski time',val:a=>a.m.ski,cell:a=>fmt(a.m.ski)},
+    {key:'skipct',label:'Total',title:'Total ski time: percent slower than the fastest skier',cls:'c',val:a=>a.m.ski,cell:hcell('ski')},
+    {key:'share',label:'% of race',title:'Ski time as a share of the athlete\'s own finish time',val:a=>a.m.ski/a.m.finish,cell:a=>(a.m.ski/a.m.finish*100).toFixed(1)+'%'},
+    ...segs.map((sg,i)=>({key:sg.key,label:sg.label,title:sg.desc,cls:'c',grp:i===0,val:a=>a.m[sg.key],cell:hcell(sg.key)}))];
+  const sc0=heat(0),sc1=heat(1);
+  root.append(card('Pacing: where on the course?','Percent slower than the fastest athlete, for the total ski time and for each ski section (darker = more time lost, scale tops out at '+(pmax*100).toFixed(0)+'%). Read across a row to see whether an athlete fades, starts too fast or loses time on one particular section. "% of race" is the share of the athlete\'s own finish time spent skiing. Hover a cell for the time and rank.',
+    h('div',{class:'legend'},h('span',null,'0%',h('i',{style:{background:`linear-gradient(90deg,${RAMP.join(',')})`,width:'120px',transform:isDark()?'scaleX(-1)':''}}),(pmax*100).toFixed(0)+'%+ slower')),
+    table('skih',cols,pop,'ski')));
+}
+
+/* ---------- SHOOTING ---------- */
+function viewShoot(root){
+  const pop=SC.timed;if(!pop.length){root.append(h('div',{class:'empty',text:'No athletes in this view.'}));return;}
+  const race=SC.race,S=race.shoots;
+  if(!S.length){root.append(h('div',{class:'card empty',text:'This race has no shooting data.'}));return;}
+  const hb=chartBox(380),db=chartBox(380),leg=()=>legend(S.map(n=>[COLORS[(n-1)%4],'Shooting '+n]));
+  root.append(h('div',{class:'two'},
+    card('Misses per shooting','How many athletes had 0–5 misses at each shooting.',leg(),hb),
+    card('Range time vs. misses','Median time on the range (entry to exit) by number of misses in that shooting – does taking longer pay off?',leg(),db)));
+  const withN=(n,k)=>pop.filter(a=>a.sh[n-1]===k);
+  drawGrouped(hb,[0,1,2,3,4,5].map(k=>({label:String(k),vals:S.map(n=>withN(n,k).length)})),{yfmt:v=>String(v),xTitle:'Misses',unit:n=>n+' athlete'+(n===1?'':'s'),int:true});
+  drawGrouped(db,[0,1,2,3,4,5].map(k=>({label:String(k),vals:S.map(n=>median(withN(n,k).map(a=>a.m['r'+n]))),ns:S.map(n=>withN(n,k).length)})),{yfmt:fmtAxis,xTitle:'Misses',unit:(v,n)=>fmt(v)+' (n='+n+')',time:true});
+  const t=a=>a.timed;
+  const cols=[
+    {key:'rk',label:'Rk',title:'Rank by total time on range + penalty loops',val:a=>a.m.shoot,cell:a=>String(SC.rank(a,'shoot',SC.timed)??'')},
+    {key:'name',label:'Athlete',cls:'l name',val:a=>a.name,cell:a=>nameCell(a,a.ok?null:h('span',{class:'tag',text:a.status||'–'}))},
+    ...S.map(n=>({key:'s'+n,label:'Shoot '+n,cls:'c',val:a=>a.sh[n-1],cell:a=>targets(a.sh[n-1])})),
+    {key:'misses',label:'Misses',val:a=>a.m.misses,cell:a=>String(a.m.misses)},
+    ...S.map((n,i)=>timeRank('r'+n,t,{label:'Range '+n,pop:SC.timed,grp:i===0,title:'Range entry to exit, shooting '+n})),
+    timeRank('range',t,{label:'Range total',pop:SC.timed}),
+    ...(race.timePen?[timeRank('penLoss',t,{label:'Penalty time',pop:SC.timed,grp:true,title:race.penSec+' s per miss'})]:race.noPenLine?[]:[timeRank('penLoss',t,{label:'Lost in loops',pop:SC.timed,grp:true,title:'Time from range exit to the end of the penalty loop, minus the '+PEN_BASE.toFixed(1)+' s it takes with zero misses'}),
+    timeRank('loop',t,{label:'Per loop',pop:SC.timed,title:'Average time per penalty loop'})]),
+    timeRank('shoot',t,{label:'Range + penalty',pop:SC.timed,grp:true,title:'Everything between entering the range and leaving the penalty loop, all shootings'})];
+  root.append(card(race.timePen?'Shooting and penalties':'Shooting and penalty loops','Ranked by the full time cost of the shooting: range time plus '+(race.timePen?'time penalties':'penalty loops')+'. Athletes without an official rank are included here because range times are unaffected. White dots are hits, black dots with a red ring are misses; the order of the dots does not show which target was missed.',
+    table('shoot',cols,pop,'rk')));
+}
+function drawGrouped(box,groups,o){
+  const W=boxW(box),H=260,m={l:46,r:10,t:10,b:44};
+  const vals=groups.flatMap(g=>g.vals).filter(v=>v!=null);const mx=Math.max(...vals,1);
+  const st=o.int?niceStep(mx,5,[1,2,5,10,20]):niceStep(mx,5,TSTEPS);const top=Math.ceil(mx/st)*st;
+  const y=v=>H-m.b-v/top*(H-m.t-m.b),bw=(W-m.l-m.r)/groups.length;
+  const svg=s('svg',{width:W,height:H,viewBox:`0 0 ${W} ${H}`,role:'img'});
+  for(let v=0;v<=top;v+=st)svg.append(s('line',{class:v===0?'axis':'grid',x1:m.l,x2:W-m.r,y1:y(v),y2:y(v)}),s('text',{x:m.l-8,y:y(v)+4,'text-anchor':'end',text:o.yfmt(v)}));
+  const K=groups[0].vals.length;
+  groups.forEach((g,i)=>{const cx=m.l+bw*(i+.5),w=Math.max(4,Math.min(22,(bw-10)/K-2));
+    svg.append(s('text',{x:cx,y:H-m.b+16,'text-anchor':'middle',text:g.label}));
+    g.vals.forEach((v,j)=>{if(v==null||v===0)return;const xx=cx-K*(w+2)/2+j*(w+2)+1,yy=y(v),hh=H-m.b-yy,r=Math.min(4,w/2,hh);
+      svg.append(s('path',{d:`M${xx} ${H-m.b}v${-(hh-r)}a${r} ${r} 0 0 1 ${r} ${-r}h${w-2*r}a${r} ${r} 0 0 1 ${r} ${r}v${hh-r}z`,fill:COLORS[j%4]}));});
+    const hit=s('rect',{class:'row-hit',x:m.l+bw*i,y:m.t,width:bw,height:H-m.t-m.b,rx:4,style:'cursor:default'});
+    hit.addEventListener('pointermove',ev=>tip(ev,g.label+' miss'+(g.label==='1'?'':'es'),g.vals.map((v,j)=>({color:COLORS[j%4],label:'Shooting '+(j+1),value:v==null?'–':o.unit(v,g.ns?g.ns[j]:null)}))));
+    hit.addEventListener('pointerleave',untip);svg.append(hit);});
+  svg.append(s('text',{x:(m.l+W-m.r)/2,y:H-6,'text-anchor':'middle',text:o.xTitle}));
+  box.append(svg);
+}
+
+/* ---------- WHAT IF ---------- */
+function viewWhatIf(root){
+  const pop=SC.ranked.filter(a=>a.m.clean!=null).sort((a,b)=>a.m.clean-b.m.clean);
+  if(!pop.length){root.append(h('div',{class:'empty',text:'No ranked athletes in this view.'}));return;}
+  const box=chartBox(680);
+  root.append(card('What if everybody had shot clean?','Each athlete\'s actual finish time (grey) and the time without any penalties (blue), ordered by the clean-shooting time. Only the penalty '+(SC.race.timePen?'seconds are':'loop time is')+' removed – range times stay as they were. The arrow on the right shows how many places the athlete would gain or lose.',
+    legend([['var(--mute2)','Actual time','dt'],['var(--s1)','Without penalties','dt']]),box));
+  const lo=pop[0].m.clean,finV=pop.map(a=>a.m.finish),hiRaw=Math.max(...finV),q=quantile(finV,.9);
+  const hi=(hiRaw-lo)>(q-lo)*1.6?lo+(q-lo)*1.25:hiRaw;
+  const st=niceStep(hi-lo,7,TSTEPS),d0=Math.floor(lo/st)*st,d1=hi+(hi-lo)*.02;
+  rowChart(box,pop,{label:'Actual versus clean-shooting time',right:150,axis:timeAxis([d0,d1],st,''),
+    draw:(a,g,yy,cy,x0,x1)=>{const X=v=>x0+(Math.min(v,d1)-d0)/(d1-d0)*(x1-x0);const xa=X(a.m.finish),xc=X(a.m.clean);
+      if(xa-xc>1)g.append(s('line',{x1:xc,x2:xa,y1:cy,y2:cy,stroke:'var(--mute)','stroke-width':3,'stroke-linecap':'round'}));
+      if(a.m.finish>d1)g.append(breakMark(x1-14,cy-7,14));
+      g.append(s('circle',{cx:xa,cy,r:5,fill:'var(--mute2)',stroke:'var(--surface)','stroke-width':2}),s('circle',{cx:xc,cy,r:5,fill:'var(--s1)',stroke:'var(--surface)','stroke-width':2}));
+      const fr=SC.rank(a,'finish'),cr=SC.rank(a,'clean'),d=fr-cr;
+      g.append(s('text',{class:'pri',x:x1+18,y:cy+4,text:fmtD(-a.m.penLoss)}),
+        s('text',{x:x1+140,y:cy+4,'text-anchor':'end',text:fr+' → '+cr+(d>0?'  ▲'+d:d<0?'  ▼'+(-d):'  =')}));},
+    rk:a=>SC.rank(a,'clean'),
+    tipFn:a=>[a.name+' · '+a.sh.join('+')+' misses',[{color:'var(--mute2)',label:'Actual (rank '+SC.rank(a,'finish')+')',value:fmt(a.m.finish)},{color:'var(--s1)',label:'Clean (rank '+SC.rank(a,'clean')+')',value:fmt(a.m.clean)},{label:SC.race.timePen?'Time penalties':'Time in penalty loops',value:fmt(a.m.penLoss)},...(SC.race.timePen?[]:[{label:'Per loop',value:a.m.loop==null?'–':fmt(a.m.loop)}])]]});
+}
+
+/* ---------- COMPARE ---------- */
+function viewCompare(root){
+  const sel=SC.sel().filter(a=>a.timed);
+  if(sel.length<2){root.append(h('div',{class:'card empty',text:'Highlight at least two athletes (up to four) to compare them section by section.'}));return;}
+  const A=sel[0];
+  root.append(h('div',{class:'cmp'},sel.map(a=>h('div',{class:'tile'},h('div',{class:'l'},nameCell(a)),h('div',{class:'v',text:fmt(a.m.finish)}),
+    h('div',{class:'n',text:a.cat+' · '+(a.ok?'rank '+SC.rank(a,'finish'):a.status)}),h('div',{style:{marginTop:'6px',display:'flex',gap:'10px',flexWrap:'wrap'}},a.sh.map(x=>targets(x)))))));
+  const box=chartBox(680);
+  if(sel.filter(a=>a.ok).length>=2){
+    root.append(card('Gap to '+A.name,'Cumulative time difference to '+A.name+' at each timing point. Below the zero line = behind, above = ahead.',box));
+    drawFlow(box,{mode:'gap',ref:A.bib,only:true});}
+  const rows=[...SC.race.segs.map(sg=>({k:sg.key,l:sg.label,d:sg.desc,type:sg.type})),{sep:1},
+    {k:'ski',l:'Ski total',type:'ski'},{k:'range',l:'Range total',type:'range'},{k:'pen',l:'Penalty total',type:'pen'},{k:'finish',l:'Finish',type:'fin'}];
+  const sw={ski:'var(--s1)',range:'var(--s2)',pen:'var(--s3)',fin:'var(--ink)'};
+  const thead=h('thead',null,h('tr',null,h('th',{class:'l nosort',text:'Section'}),sel.flatMap((a,i)=>[h('th',{class:'nosort grp'},nameCell(a)),i?h('th',{class:'nosort',text:'vs '+A.name.split(' ')[0]}):null])));
+  const tb=h('tbody',null,rows.map(r=>{if(r.sep)return h('tr',null,h('td',{colspan:String(1+sel.length*2-1),style:{padding:'3px'}}));
+    const vals=sel.map(a=>a.m[r.k]),best=Math.min(...vals.filter(v=>v!=null));
+    return h('tr',{style:{cursor:'default',fontWeight:r.k==='finish'?'650':''}},h('td',{class:'l',title:r.d||''},h('span',{class:'nm'},h('i',{class:'dot',style:{background:sw[r.type],borderRadius:'3px'}}),r.l)),
+      sel.flatMap((a,i)=>{const v=a.m[r.k],d=v!=null&&vals[0]!=null?Math.round((v-vals[0])*10)/10:null;
+        return [h('td',{class:'grp'+(v===best&&v!=null?' best':''),text:fmt(v)}),i?h('td',{class:d>0?'pos':d<0?'neg':'',text:d==null?'–':fmtD(d)}):null];}));}));
+  root.append(card('Section by section','Time on every section of the race. Bold = fastest of the highlighted athletes; the difference columns compare with '+A.name+' (red = slower, green = faster).',
+    legend([['var(--s1)','Skiing'],['var(--s2)','Range'],['var(--s3)','Penalty']]),h('div',{class:'tscroll'},h('table',{class:'t'},thead,tb))));
+}
+
+/* ---------- chrome + render ---------- */
+function defaultSel(){state.sel=SC.ranked.slice(0,3).map((a,i)=>({bib:a.bib,slot:i}));state.flowRef='leader';}
+function renderChrome(){
+  const race=DATA.races[state.race];
+  $('#raceSeg').replaceChildren(...DATA.races.map((r,i)=>h('button',{'aria-pressed':String(i===state.race),text:r.short,title:r.label,onclick:()=>{state.race=i;state.cat='all';buildScope();defaultSel();render();}})));
+  $('#catSeg').replaceChildren(...[['all','All'],...race.cats.map(c=>[c,c])].map(([v,l])=>h('button',{'aria-pressed':String(v===state.cat),text:l,onclick:()=>{state.cat=v;buildScope();defaultSel();render();}})));
+  $('#penCtl').hidden=!race.nShoot;
+  const setPen=o=>{state.pen[state.race]=Object.assign({mode:race.timePen?'time':'loop',sec:race.penSec},o);derive();buildScope();defaultSel();render();};
+  $('#penSeg').replaceChildren(...[['loop','Penalty loop'],['time','Time penalty']].map(([v,l])=>h('button',{'aria-pressed':String((v==='time')===race.timePen),text:l,onclick:()=>setPen({mode:v})})));
+  $('#penSecBox').hidden=!race.timePen;const ps=$('#penSec');if(document.activeElement!==ps)ps.value=race.penSec;ps.onchange=()=>{const v=+ps.value;if(v>0)setPen({sec:v});};
+  $('#chips').replaceChildren(...state.sel.map(x=>{const a=race.athletes.find(a=>a.bib===x.bib);return h('span',{class:'chip'},h('i',{style:{background:COLORS[x.slot]}}),a.name,h('button',{title:'Remove','aria-label':'Remove '+a.name,text:'×',onclick:()=>toggleSel(a)}));}));
+  const pick=$('#pick');pick.replaceChildren(h('option',{value:'',text:'+ Add athlete…'}),...SC.all.filter(a=>a.timed&&!state.sel.some(x=>x.bib===a.bib)).sort((a,b)=>a.name.localeCompare(b.name)).map(a=>h('option',{value:a.bib,text:a.name+' ('+a.cat+')'})));
+  $('#tabs').replaceChildren(...TABS.map(([k,l])=>h('button',{role:'tab','aria-selected':String(k===state.tab),text:l,onclick:()=>{state.tab=k;render();}})));
+}
+const VIEWS={overview:viewOverview,flow:viewFlow,breakdown:viewBreakdown,ski:viewSki,shoot:viewShoot,whatif:viewWhatIf,compare:viewCompare};
+function render(){buildScope();state.sel=state.sel.filter(x=>SC.all.some(a=>a.bib===x.bib));renderChrome();untip();
+  $('#warnBox').replaceChildren(...(SC.race.noPenLine&&!SC.race.timePen?[h('div',{class:'warn',text:'This race has no timing line right after the penalty loop, so penalty-loop time cannot be separated: ski times here include the penalty loops, and the loop columns and the clean-shooting what-if are not meaningful.'})]:[]));
+  const main=$('#main');const sy=scrollY;main.replaceChildren();const root=h('div');main.append(root);(VIEWS[state.tab]||(state.tab='overview',viewOverview))(root);scrollTo(0,sy);}
+$('#pick').addEventListener('change',e=>{const a=SC.all.find(a=>String(a.bib)===e.target.value);if(a)toggleSel(a);});
+$('#theme').addEventListener('click',()=>{const r=document.documentElement;r.dataset.theme=isDark()?'light':'dark';if(DATA)render();});
+let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(DATA)render();},150);});
+/* ---------- loading, start-up, export ---------- */
+const q=new URLSearchParams(location.search);
+const BUILTIN=[{id:'439194',title:'Biathlon Lenzerheide Sonntag, 6 Dec 2026'},{id:'437781',title:'Biathlon Lenzerheide Samstag, 5 Dec 2026'}];
+function recent(){try{return JSON.parse(localStorage.getItem('rrRecent')||'[]');}catch(e){return [];}}
+function remember(id,title){try{const l=recent().filter(x=>x.id!==id);l.unshift({id,title});localStorage.setItem('rrRecent',JSON.stringify(l.slice(0,6)));}catch(e){}}
+function status(msg,bad){const e=$('#loadStatus');e.textContent=msg||'';e.className=bad?'bad':'';}
+function showLoader(){
+  $('#loader').hidden=false;$('#app').hidden=true;for(const b of ['#btnNew','#btnCsv','#btnSave'])$(b).hidden=true;
+  $('#title').textContent='Biathlon race analysis';$('#subtitle').textContent='Split times, shooting and ski performance from live-timing data';document.title='Biathlon race analysis';
+  const list=BUILTIN.concat(recent().filter(x=>!BUILTIN.some(b=>b.id===x.id)));
+  $('#recent').replaceChildren(...list.map(x=>h('button',{class:'btn',text:x.title+' · '+x.id,onclick:()=>loadEvent(x.id)})));
+}
+function start(model){
+  DATA=model;state.pen=model.pen||{};
+  if(q.get('pen'))model.races.forEach((r,i)=>state.pen[i]={mode:q.get('pen'),sec:+q.get('penSec')||45});
+  derive();
+  state.race=Math.min(DATA.races.length-1,q.get('race')!=null?+q.get('race'):DATA.races.length-1);state.cat='all';state.sort={};state.tab=q.get('tab')||state.tab;
+  $('#loader').hidden=true;$('#app').hidden=false;for(const b of ['#btnNew','#btnCsv','#btnSave'])$(b).hidden=false;
+  $('#title').textContent=DATA.title+' – race analysis';document.title=DATA.title+' – race analysis';
+  const when=DATA.fetchedAt?new Date(DATA.fetchedAt).toLocaleString(undefined,{dateStyle:'medium',timeStyle:'short'}):'';
+  $('#subtitle').textContent=DATA.subtitle||((DATA.source==='csv'?'From CSV file':'RaceResult event '+DATA.eventId)+(when?' · data read '+when:'')+(DATA.source==='event'&&!DATA.eventOver?' · race not finished yet – results may change':''));
+  $('#notes').replaceChildren(...[
+    DATA.source==='csv'?'Source: imported CSV file. All times are net times from each athlete\'s own start.':'Source: official live timing (RaceResult event '+DATA.eventId+', as shown on protiming.ch). All times are net times from each athlete\'s own start.',
+    'Range time is measured from range entry to range exit, so it includes the approach to the mat and leaving it, not only the shooting itself.',
+    'Penalty loops: penalty time is measured from range exit to the timing line after the loop. With zero misses this takes about '+PEN_BASE.toFixed(1)+' s (median of all clean shootings); "time lost in loops" is everything above that.',
+    'Time-penalty races (e.g. individual): the penalty seconds per miss are set with the "Missed target" control. Running times and ranks at intermediate points include the penalties incurred up to that point. Whether loop or time penalty applies is detected from the data and can be switched by hand.',
+    'Ski time = finish time − range time − penalties. Lap sections marked a/b are split at the intermediate timing line on the course, where one exists.',
+    'The intermediate "passage" timing points are assigned to their place on the course from the order of each athlete\'s times. This assumes a timing line out on the lap and one right after the penalty loop; other layouts are detected where possible and flagged above the charts.',
+    'Ranks and "% behind" are always recalculated for the athletes in the current view (race and category filter). The official category rank is shown in the results table.',
+    'Athletes without an official rank (DSQ, DNF …) appear in the results and shooting tables but are left out of rankings and course charts, because their ski sections may not be comparable.',
+    'Only the number of misses per shooting is published – not which targets were missed or the pure shooting time.'
+  ].map(t=>h('li',{text:t})));
+  buildScope();
+  if(q.get('cat')&&DATA.races[state.race].cats.includes(q.get('cat'))){state.cat=q.get('cat');buildScope();}
+  defaultSel();render();
+}
+async function loadEvent(input){
+  const p=RR.parseInput(input);
+  if(!p){status(/protiming/i.test(input)?'A protiming.ch address does not contain the event number – see "Where do I find the event number?" below.':'Please enter a RaceResult event number (4–8 digits) or a my.raceresult.com link.',true);return;}
+  $('#evLoad').disabled=true;status('Connecting to the timing server…');
+  try{
+    const model=await RR.loadEvent(p.eventId,{onProgress:x=>status('Reading "'+x.list+'" ('+x.listIndex+'/'+x.lists+') – timing point '+x.done+' of '+x.total+'…')});
+    remember(p.eventId,model.title);status('');
+    try{const u=new URL(location.href);u.searchParams.set('event',p.eventId);history.replaceState(null,'',u);}catch(e){}
+    start(model);
+  }catch(e){status('Could not load event '+p.eventId+': '+e.message+(navigator.onLine===false?' (you appear to be offline)':''),true);}
+  finally{$('#evLoad').disabled=false;}
+}
+function loadCsvFile(f){if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{start(RR.fromCSV(String(rd.result),f.name.replace(/\.[^.]+$/,'')));status('');}catch(e){status('Could not read "'+f.name+'": '+e.message,true);}};
+  rd.onerror=()=>status('Could not read the file.',true);rd.readAsText(f);}
+function download(name,text,type){const a=h('a',{href:URL.createObjectURL(new Blob([text],{type})),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},500);}
+function fileBase(){return (DATA.title||'race').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'race';}
+function exportModel(){return {pen:state.pen,title:DATA.title,subtitle:DATA.subtitle,eventId:DATA.eventId,source:DATA.source,fetchedAt:DATA.fetchedAt,eventOver:DATA.eventOver,
+  races:DATA.races.map(r=>({slug:r.slug,label:r.label,short:r.short,nShoot:r.nShoot,tp:r.tp0,points:r.points,noPenLine:r.noPenLine,
+    athletes:r.athletes.map(a=>{const t=a.t0;return {id:a.id,bib:a.bib,name:a.name,year:a.year,club:a.club,cat:a.cat,status:a.status,sh:a.sh,startTod:a.startTod,t,raw:a.raw,flags:a.flags};})}))};}
+$('#btnSave').addEventListener('click',()=>{
+  const json=JSON.stringify(exportModel()).replace(/<\//g,'<\\/');
+  const html=SRC.replace(/(<script id="embedded" type="application\/json">)[\s\S]*?(<\/script>)/,(m,a,b)=>a+json+b);
+  download(fileBase()+'-analysis.html',html,'text/html');});
+$('#btnCsv').addEventListener('click',()=>download(fileBase()+'.csv','﻿'+RR.toCSV(exportModel()),'text/csv'));
+$('#btnNew').addEventListener('click',()=>{try{const u=new URL(location.href);u.searchParams.delete('event');history.replaceState(null,'',u);}catch(e){}showLoader();status('');});
+$('#evLoad').addEventListener('click',()=>loadEvent($('#evInput').value));
+$('#evInput').addEventListener('keydown',e=>{if(e.key==='Enter')loadEvent($('#evInput').value);});
+$('#csvFile').addEventListener('change',e=>loadCsvFile(e.target.files[0]));
+const drop=$('#drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over');});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');loadCsvFile(e.dataTransfer.files[0]);});
+if(q.get('theme'))document.documentElement.dataset.theme=q.get('theme');
+if(q.get('detail'))state.detail=true;
+if(q.get('flow'))state.flowMode=q.get('flow');
+if(DATA)start(DATA);
+else{showLoader();if(q.get('event')){$('#evInput').value=q.get('event');loadEvent(q.get('event'));}}
+</script>
+</body>
+</html>

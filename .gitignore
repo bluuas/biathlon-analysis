@@ -1,0 +1,6 @@
+# race data and offline snapshots contain athlete names – never commit them
+data/
+*-analysis.html
+.wrangler/
+shots/
+__pycache__/
