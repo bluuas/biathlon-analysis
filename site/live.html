@@ -395,7 +395,79 @@ main{flex:1;min-height:0;display:grid;grid-template-columns:1.15fr 1fr 1.1fr;gap
     shortLabels(races);
     return { title: title || "Imported results", eventId: null, source: "csv", fetchedAt: new Date().toISOString(), eventOver: true, races };
   }
-  const RR = { secs, classify, parseInput, getConfig, fetchList, loadList, loadEvent, normalise, buildRace, pointOrder, toCSV, fromCSV, parseCSV, fmtRaw, setHeaders: h => Object.assign(UA, h) };
+  /* --- RaceTimePro "analysis" workbook (.xlsx) ------------------------------------------ */
+  // One sheet per category. Columns: Pos, #, Nachname, Vorname, Jahrgang, one miss count per shooting, T (total),
+  // then per lap: Kumulierte Zeit n (after the penalty loop), Rundenzeit n, Schießstandzeit n, Streckenzeit n, Strafzeit n … Zeit.
+  async function unzip(buf) {                // -> Map(name -> Uint8Array); stored or deflated entries
+    const u8 = new Uint8Array(buf), dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength), out = new Map();
+    let e = u8.length - 22; while (e >= 0 && dv.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) throw new Error("This is not an Excel (.xlsx) file.");
+    let p = dv.getUint32(e + 16, true); const n = dv.getUint16(e + 10, true);
+    for (let i = 0; i < n && dv.getUint32(p, true) === 0x02014b50; i++) {
+      const method = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), lo = dv.getUint32(p + 42, true);
+      const name = new TextDecoder().decode(u8.subarray(p + 46, p + 46 + nl));
+      const ds = lo + 30 + dv.getUint16(lo + 26, true) + dv.getUint16(lo + 28, true), data = u8.subarray(ds, ds + csize);
+      if (method === 0) out.set(name, data);
+      else if (method === 8) out.set(name, new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()));
+      p += 46 + nl + xl + cl;
+    }
+    return out;
+  }
+  const xmlText = s => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&#(\d+);/g, (m, d) => String.fromCodePoint(+d)).replace(/&#x([0-9a-f]+);/gi, (m, d) => String.fromCodePoint(parseInt(d, 16))).replace(/&amp;/g, "&");
+  async function xlsxSheets(buf) {           // -> [{name, rows:[[cell,…],…]}]
+    const files = await unzip(buf), txt = n => (files.has(n) ? new TextDecoder().decode(files.get(n)) : "");
+    const strings = [...txt("xl/sharedStrings.xml").matchAll(/<si>([\s\S]*?)<\/si>/g)].map(m => xmlText([...m[1].matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(x => x[1]).join("")));
+    const rel = new Map([...txt("xl/_rels/workbook.xml.rels").matchAll(/<Relationship\b[^>]*>/g)].map(m => [(m[0].match(/Id="([^"]*)"/) || [])[1], (m[0].match(/Target="([^"]*)"/) || [])[1]]));
+    const sheets = [];
+    for (const m of txt("xl/workbook.xml").matchAll(/<sheet\b[^>]*>/g)) {
+      const name = xmlText((m[0].match(/name="([^"]*)"/) || [])[1] || ""), rid = (m[0].match(/r:id="([^"]*)"/) || [])[1];
+      const target = (rel.get(rid) || "").replace(/^\/?(xl\/)?/, "xl/"), xml = txt(target), rows = [];
+      for (const r of xml.matchAll(/<row\b[^>]*>([\s\S]*?)<\/row>/g)) { const row = [];
+        for (const c of r[1].matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+          const ref = (c[1].match(/r="([A-Z]+)\d+"/) || [])[1]; if (!ref) continue;
+          let col = 0; for (const ch of ref) col = col * 26 + ch.charCodeAt(0) - 64;
+          const inner = c[2] || "", v = (inner.match(/<v>([^<]*)<\/v>/) || [])[1];
+          row[col - 1] = /t="s"/.test(c[1]) ? strings[+v] || "" : /t="inlineStr"/.test(c[1]) ? xmlText([...inner.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(x => x[1]).join("")) : v == null ? "" : xmlText(v);
+        }
+        rows.push(Array.from(row, x => (x == null ? "" : String(x).trim())));
+      }
+      sheets.push({ name, rows });
+    }
+    return sheets;
+  }
+  function fromAnalysisSheets(sheets, title) {
+    const tm = v => { const x = secs(v); if (x != null && /:/.test(v)) return x; return /^0?\.\d+$/.test(v) ? Math.round(+v * 864000) / 10 : null; };   // "07:24.9" or an Excel day fraction
+    const races = [];
+    for (const sh of sheets) {
+      const hi = sh.rows.findIndex(r => r.some(c => /^Kumulierte Zeit 1$|^Cumulative time 1$/i.test(c))); if (hi < 0) continue;
+      const head = sh.rows[hi], find = re => head.findIndex(c => re.test(c));
+      const cPos = find(/^Pos/i), cBib = find(/^(#|Bib|Stnr|Startnummer)$/i), cLast = find(/^(Nachname|Last ?name|Surname|Name)$/i), cFirst = find(/^(Vorname|First ?name)$/i), cYear = find(/^(Jahrgang|Year|YoB)$/i), cTot = find(/^T$/i);
+      const cClub = find(/^(Verein|Club)$/i), cNat = find(/^(Nation|Nat\.?)$/i), cFin = find(/^(Zeit|Time)$/i);
+      const lap = (re, n) => head.findIndex(c => re.test(c) && new RegExp("\\s" + n + "$").test(c));
+      const laps = []; for (let n = 1; lap(/^(Kumulierte Zeit|Cumulative time)/i, n) >= 0; n++) laps.push({ cum: lap(/^(Kumulierte Zeit|Cumulative time)/i, n), range: lap(/^(Schie(ß|ss)standzeit|Range time)/i, n), course: lap(/^(Streckenzeit|Course time)/i, n) });
+      const nS = laps.length - 1; if (nS < 1 || cBib < 0 || cLast < 0) continue;
+      const shootCols = cTot >= 0 ? Array.from({ length: Math.min(nS, cTot - Math.max(cYear, cFirst, cLast) - 1) }, (_, i) => cTot - Math.min(nS, cTot - Math.max(cYear, cFirst, cLast) - 1) + i) : [];
+      const points = []; for (let n = 1; n <= nS; n++) points.push({ name: "Range " + n + " in" }, { name: "Range " + n + " out" }, { name: "After shooting " + n }); points.push({ name: "Finish" });
+      const athletes = [];
+      for (const r of sh.rows.slice(hi + 1)) { if (!r[cBib] && !r[cLast]) continue; const raw = {}; let prev = 0;
+        for (let n = 1; n <= nS; n++) { const L = laps[n - 1], cum = tm(r[L.cum] || ""), rg = L.range >= 0 ? tm(r[L.range] || "") : null, cs = L.course >= 0 ? tm(r[L.course] || "") : null;
+          if (prev != null && cs != null) { raw["Range " + n + " in"] = Math.round((prev + cs) * 10) / 10; if (rg != null) raw["Range " + n + " out"] = Math.round((prev + cs + rg) * 10) / 10; }
+          if (cum != null) raw["After shooting " + n] = cum; prev = cum; }
+        const fin = tm(r[cFin >= 0 ? cFin : laps[nS].cum] || "") ?? tm(r[laps[nS].cum] || ""); if (fin != null) raw.Finish = fin;
+        const pos = cPos >= 0 ? r[cPos] : "";
+        athletes.push({ id: sh.name + "#" + (r[cBib] || athletes.length), bib: parseInt(r[cBib], 10) || 0, name: [r[cLast], cFirst >= 0 ? r[cFirst] : ""].filter(Boolean).join(" "), year: cYear >= 0 ? r[cYear] : "", club: [cNat >= 0 ? r[cNat] : "", cClub >= 0 ? r[cClub] : ""].filter(Boolean).join(" · "), cat: sh.name,
+          status: pos || (fin != null ? "" : "DNF"), sh: shootCols.map(i => (/^\d+$/.test(r[i] || "") ? +r[i] : null)), startTod: null, raw }); }
+      if (!athletes.length) continue;
+      const race = buildRace({ slug: sh.name, label: sh.name, points, athletes });
+      if (race.athletes.every(a => !/^\d+$/.test(a.status || ""))) race.athletes.filter(a => a.t.finish != null && !a.status).sort((a, b) => a.t.finish - b.t.finish).forEach((a, i) => (a.status = String(i + 1)));
+      races.push(race);
+    }
+    if (!races.length) throw new Error('No sheet with split times found (expected the RaceTimePro "analysis" Excel file with columns such as "Kumulierte Zeit 1").');
+    shortLabels(races);
+    return { title: title || "Imported results", eventId: null, source: "xlsx", fetchedAt: new Date().toISOString(), eventOver: true, races };
+  }
+  async function fromXlsx(buf, title) { return fromAnalysisSheets(await xlsxSheets(buf), title); }
+  const RR = { secs, classify, parseInput, getConfig, fetchList, loadList, loadEvent, normalise, buildRace, pointOrder, toCSV, fromCSV, fromXlsx, xlsxSheets, parseCSV, fmtRaw, setHeaders: h => Object.assign(UA, h) };
   root.RR = RR;
   if (typeof module !== "undefined" && module.exports) module.exports = RR;
 })(typeof window !== "undefined" ? window : globalThis);

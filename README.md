@@ -30,6 +30,8 @@ the browser's local storage. Do not commit race data or saved snapshots (`data/`
 ## Usage
 
 Open the page and enter a RaceResult event number or a `my.raceresult.com` link, or drop a CSV exported from the page.
+Races timed by RaceTimePro (e.g. FESA Alpencup, Ski Austria Cup): download the "Analyse" Excel file of a competition from
+`winter.racetime.pro` and drop it on the analysis page.
 Useful link parameters: `?event=<number>`, and for the live page `&replay=1`, `&fav=<bibs>`, `&cat=<category>`.
 
 Race formats: the number of shootings is read from the data. Penalty loop or time penalty per miss
